@@ -47,6 +47,13 @@ class Experiment:
         self.tick = 0
         self.trial_seq = 0
 
+    @classmethod
+    def restore(cls, cfg: ExperimentConfig, universes: dict[str, Universe], tick: int, trial_seq: int,
+                replicate: int = 0) -> "Experiment":
+        self = cls.__new__(cls)
+        self.cfg, self.universes, self.tick, self.trial_seq, self.replicate = cfg, universes, tick, trial_seq, replicate
+        return self
+
     @property
     def source_label(self) -> str:
         return f"synthetic:{self.cfg.preference.model}" if self.cfg.synthetic else "human"
@@ -56,7 +63,7 @@ class Experiment:
         return [u for u in self.universes.values() if u.spec.allocation == "random_matched" and u.spec.matched_to == name]
 
     def apply_choice(self, name: str, candidates: list[int], selected: int | None, source: str,
-                     meta: dict | None = None) -> dict:
+                     meta: dict | None = None, alloc_meta: dict | None = None) -> dict:
         """Record a completed trial in universe ``name`` and the matched control allocations."""
         u = self.universes[name]
         amount = u.world.cfg.selection.allocation_energy
@@ -64,14 +71,14 @@ class Experiment:
         trial = {"trial": self.trial_seq, "universe": name, "tick": u.world.tick, "source": source,
                  "candidates": candidates, "selected": selected, "amount": amount if selected else 0.0, **(meta or {})}
         if selected is not None:
-            u.world.queue_allocation(selected, amount, source, {"trial": self.trial_seq})
+            u.world.queue_allocation(selected, amount, source, {"trial": self.trial_seq, **(alloc_meta or {})})
         u.trials.append(trial)
         for c in self.controls_for(name):
             cands = c.world.sample_candidates(len(candidates))
             pick = None
             if selected is not None and cands:
                 pick = cands[int(c.pref_rng.integers(len(cands)))]
-                c.world.queue_allocation(pick, amount, "random_control", {"matched_trial": self.trial_seq})
+                c.world.queue_allocation(pick, amount, "random_control", {"matched_trial": self.trial_seq, **(alloc_meta or {})})
             c.trials.append({"trial": self.trial_seq, "universe": c.spec.name, "tick": c.world.tick,
                              "source": "random_control", "candidates": cands, "selected": pick,
                              "amount": amount if pick else 0.0, "matched_to": name})
