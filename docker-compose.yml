@@ -1,0 +1,24 @@
+services:
+  app:
+    build: .
+    ports: ["8000:8000"]
+    environment:
+      EMB_ADMIN_TOKEN: ${EMB_ADMIN_TOKEN:?set EMB_ADMIN_TOKEN}
+      EMB_PUBLIC_SANDBOX_CONTROL: ${EMB_PUBLIC_SANDBOX_CONTROL:-false}
+      EMB_CORS_ORIGINS: ${EMB_CORS_ORIGINS:-http://localhost:8000}
+      # PostgreSQL instead of SQLite: start with `--profile postgres` and set
+      # EMB_DATABASE_URL=postgresql+psycopg://emb:emb@db:5432/emb001
+      EMB_DATABASE_URL: ${EMB_DATABASE_URL:-sqlite:////data/emb001.db}
+    volumes:
+      - emb-data:/data
+      - emb-results:/app/results
+    restart: unless-stopped
+  db:
+    image: postgres:16
+    profiles: ["postgres"]
+    environment: { POSTGRES_USER: emb, POSTGRES_PASSWORD: emb, POSTGRES_DB: emb001 }
+    volumes: [pg-data:/var/lib/postgresql/data]
+volumes:
+  emb-data: {}
+  emb-results: {}
+  pg-data: {}
