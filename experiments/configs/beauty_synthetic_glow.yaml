@@ -1,0 +1,96 @@
+name: beauty-synthetic-glow
+description: "EMB\u2013001 Evolution of Beauty, universes A\u2013E with a SYNTHETIC\
+  \ preference model. Not human data."
+synthetic: true
+base:
+  seed: 1
+  world:
+    width: 1600.0
+    height: 1000.0
+    dt: 1.0
+  food:
+    n_patches: 7
+    patch_sigma: 70.0
+    background_fraction: 0.15
+    initial_food: 1200
+    max_food: 1600
+    regen_per_tick: 5.0
+    food_energy: 12.0
+    patch_drift: 0.0
+  organisms:
+    initial_population: 500
+    capacity: 6000
+    initial_energy_fraction: 0.6
+    maturity_age: 150
+    offspring_energy_fraction: 0.45
+    reproduction_overhead: 6.0
+    spawn_offset: 10.0
+    eat_radius_factor: 1.3
+  energy:
+    basal: 0.02
+    capacity_maintenance: 0.00025
+    movement: 0.003
+    sensory: 0.012
+    rest_metabolism_factor: 0.7
+  aesthetic_costs:
+    enabled: true
+    ornament: 0.02
+    glow: 0.02
+    bioluminescence: 0.015
+    pigment: 0.01
+    appendage_drag: 0.004
+  mutation:
+    rate: 0.08
+    scale: 0.05
+    large_rate: 0.01
+    large_factor: 6.0
+    discrete_rate: 0.05
+    weight_rate: 0.08
+    weight_sigma: 0.25
+    weight_bound: 4.0
+  brain:
+    hidden: 8
+    init_scale: 1.0
+  selection:
+    allocation_energy: 40.0
+    n_candidates: 4
+    min_candidate_age: 0
+    cap_to_max_energy: true
+  metrics_interval: 25
+  history_interval: 20
+  history_length: 256
+universes:
+- name: A
+  label: Natural selection
+  allocation: none
+  aesthetic_costs: true
+  matched_to: null
+- name: B
+  label: Aesthetic selection
+  allocation: synthetic
+  aesthetic_costs: true
+  matched_to: null
+- name: C
+  label: Random control
+  allocation: random_matched
+  aesthetic_costs: true
+  matched_to: B
+- name: D
+  label: Cost-free aesthetic selection
+  allocation: synthetic
+  aesthetic_costs: false
+  matched_to: null
+- name: E
+  label: Cost-free random control
+  allocation: random_matched
+  aesthetic_costs: false
+  matched_to: D
+preference:
+  model: glow
+  temperature: 0.15
+  skip_probability: 0.0
+  params: {}
+trial_interval: 10
+replicates: 3
+ticks: 6000
+withdrawal_tick: 4000

@@ -1,0 +1,142 @@
+import { useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { LineChart } from '../components/Chart'
+import { AncestryStrip, BrainView, GenomeBars, type AncestorItem } from '../components/Inspect'
+import { Nav } from '../components/Nav'
+import { SpecimenCanvas } from '../components/SpecimenCanvas'
+import { api, fmt } from '../lib/api'
+import type { GeneSpec, Phenotype } from '../lib/types'
+
+interface Detail {
+  universe: string
+  tick: number
+  state: Record<string, unknown> & { alive: boolean; energy_history: [number, number][]; brain: { inputs: number[]; hidden: number[]; outputs: number[] } | null }
+  genome: Record<string, number>
+  genes: GeneSpec[]
+  phenotype: Phenotype
+  brain_weights: { inputs: string[]; outputs: string[]; hidden: number; W1: number[][]; W2: number[][] }
+  inherited_mutations: { gene: string; category: string; parent?: number; child?: number; count?: number; magnitude?: number }[]
+  children: { id: number; birth_tick: number; death_tick: number | null }[]
+  selection_history: { tick: number; amount: number; absorbed: number; source: string; applied: boolean }[]
+}
+
+interface DescNode { id: number; parent: number; generation: number; depth: number; death_tick: number | null; phenotype: Phenotype }
+
+function Row({ k, v }: { k: string; v: unknown }) {
+  return <div className="flex justify-between border-b hairline py-1.5"><span className="label">{k}</span><span className="mono text-[12px]">{fmt(v)}</span></div>
+}
+
+function Section({ title, children, note }: { title: string; children: React.ReactNode; note?: string }) {
+  return (
+    <section className="border-t hairline pt-4">
+      <div className="mb-3 flex items-baseline justify-between"><h2 className="label">{title}</h2>{note && <span className="label normal-case tracking-normal">{note}</span>}</div>
+      {children}
+    </section>
+  )
+}
+
+export default function Inspector() {
+  const { key = '', id = '' } = useParams()
+  const [d, setD] = useState<Detail | null>(null)
+  const [err, setErr] = useState('')
+  const [anc, setAnc] = useState<AncestorItem[]>([])
+  const [desc, setDesc] = useState<DescNode[]>([])
+
+  useEffect(() => {
+    let live = true
+    setD(null); setErr('')
+    const load = () => api.get<Detail>(`/api/universes/${key}/organisms/${id}`).then((x) => live && setD(x)).catch((e) => live && setErr(e.message))
+    load()
+    const iv = setInterval(load, 2000)
+    api.get<{ ancestors: AncestorItem[] }>(`/api/universes/${key}/organisms/${id}/ancestors?depth=60`).then((x) => live && setAnc(x.ancestors)).catch(() => {})
+    api.get<{ nodes: DescNode[] }>(`/api/universes/${key}/organisms/${id}/descendants?depth=4&limit=120`).then((x) => live && setDesc(x.nodes)).catch(() => {})
+    return () => { live = false; clearInterval(iv) }
+  }, [key, id])
+
+  if (err && !d) return <div className="min-h-full"><Nav /><p className="label p-8">{err}</p></div>
+  if (!d) return <div className="min-h-full"><Nav /><p className="label p-8">Loading organism…</p></div>
+  const s = d.state
+  const changed = d.inherited_mutations.map((m) => m.gene)
+  const byParent = new Map<number, DescNode[]>()
+  for (const n of desc) if (n.depth > 0) byParent.set(n.parent, [...(byParent.get(n.parent) ?? []), n])
+  const renderTree = (pid: number, depth: number): React.ReactNode => (byParent.get(pid) ?? []).map((n) => (
+    <div key={n.id}>
+      <div style={{ paddingLeft: depth * 18 }} className="flex items-center gap-2 py-0.5">
+        <SpecimenCanvas p={{ ...n.phenotype, id: n.id }} size={34} scale={1.0} animate={false} />
+        <Link to={`/organism/${key}/${n.id}`} className="mono text-[11px] hover:text-accent">#{n.id}</Link>
+        <span className="label">G{n.generation} {n.death_tick ? '· †' : '· alive'}</span>
+      </div>
+      {renderTree(n.id, depth + 1)}
+    </div>
+  ))
+
+  return (
+    <div className="min-h-full">
+      <Nav />
+      <main className="mx-auto grid max-w-[1400px] gap-10 px-6 py-8 lg:grid-cols-[440px_1fr]">
+        <div className="space-y-6">
+          <div>
+            <div className="label">{d.universe} · organism</div>
+            <h1 className="display text-7xl">#{id}</h1>
+            <div className="label mt-2">{s.alive ? <span className="text-accent">● alive</span> : `deceased at tick ${fmt(s.death_tick)} (${s.cause})`}</div>
+          </div>
+          <div className="border hairline bg-[#0c0c0c]"><SpecimenCanvas p={{ ...d.phenotype, id: Number(id) }} size={438} /></div>
+          <div>
+            <Row k="Generation depth" v={s.generation} />
+            <Row k="Born (tick)" v={s.birth_tick} />
+            <Row k="Age (ticks)" v={s.age} />
+            <Row k="Energy" v={s.alive ? `${(s.energy as number).toFixed(1)} / ${(s.max_energy as number).toFixed(0)}` : '—'} />
+            <Row k="Offspring" v={s.offspring} />
+            <Row k="Parent" v={s.parent ? `#${s.parent}` : 'founder'} />
+            <Row k="Founder lineage" v={`#${s.founder}`} />
+            <Row k="Food energy acquired" v={s.food_energy} />
+            <Row k="Externally allocated energy" v={s.allocated_energy} />
+            <Row k="Distance travelled" v={s.distance} />
+            <Row k="Times selected" v={s.times_selected} />
+          </div>
+          {s.parent ? <Link to={`/organism/${key}/${s.parent}`} className="btn inline-block">← Parent #{String(s.parent)}</Link> : null}
+        </div>
+
+        <div className="min-w-0 space-y-8">
+          <Section title="Ancestral lineage" note="oldest → this organism · identical scale">
+            {anc.length ? <AncestryStrip items={anc} universe={key} /> : <p className="label">No ancestry recorded.</p>}
+          </Section>
+          <Section title="Lifetime energy" note={`sampled every 20 ticks`}>
+            <LineChart height={120} series={[{ name: 'energy', color: '#FF5A1F', points: s.energy_history.map(([t, e]) => [t, e]) }]} />
+          </Section>
+          <div className="grid gap-8 2xl:grid-cols-2">
+            <Section title="Physical genes"><GenomeBars genome={d.genome} genes={d.genes} category="physical" highlight={changed} /></Section>
+            <Section title="Aesthetic genes"><GenomeBars genome={d.genome} genes={d.genes} category="aesthetic" highlight={changed} /></Section>
+          </div>
+          <Section title="Neural controller" note={s.alive ? 'live activations' : 'weights only'}>
+            <GenomeBars genome={d.genome} genes={d.genes} category="behavioural" highlight={changed} />
+            <BrainView w={d.brain_weights} live={s.alive ? s.brain : null} />
+            <p className="label mt-2 normal-case tracking-normal">A fixed-topology network ({d.brain_weights.inputs.length}–{d.brain_weights.hidden}–{d.brain_weights.outputs.length}, tanh). Its weights are genes. Behaviour emerges from inherited weights; it does not imply intention or awareness.</p>
+          </Section>
+          <Section title="Inherited mutations" note="relative to parent">
+            {d.inherited_mutations.length === 0 ? <p className="label">{s.parent ? 'Identical to parent.' : 'Founder — no parent.'}</p> : (
+              <table className="mono w-full text-[11px]"><tbody>
+                {d.inherited_mutations.map((m) => (
+                  <tr key={m.gene} className="border-b hairline"><td className="py-1 text-dim">{m.gene}</td>
+                    <td className="text-right">{m.count !== undefined ? `${m.count} weights changed (Σ|Δ| ${fmt(m.magnitude)})` : `${fmt(m.parent)} → ${fmt(m.child)}`}</td></tr>
+                ))}
+              </tbody></table>
+            )}
+          </Section>
+          <div className="grid gap-8 xl:grid-cols-2">
+            <Section title="Descendants" note={`${Math.max(0, desc.length - 1)} shown (≤4 generations)`}>
+              <div className="max-h-80 overflow-auto">{desc.length > 1 ? renderTree(Number(id), 0) : <p className="label">No descendants yet.</p>}</div>
+            </Section>
+            <Section title="Selection history">
+              {d.selection_history.length === 0 ? <p className="label">Never received external energy.</p> : (
+                <table className="mono w-full text-[11px]"><tbody>
+                  {d.selection_history.map((h, i) => <tr key={i} className="border-b hairline"><td className="py-1">t {h.tick}</td><td>{h.source}</td><td className="text-right">+{fmt(h.absorbed)}</td></tr>)}
+                </tbody></table>
+              )}
+            </Section>
+          </div>
+        </div>
+      </main>
+    </div>
+  )
+}

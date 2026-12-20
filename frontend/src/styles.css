@@ -1,0 +1,48 @@
+@import "tailwindcss";
+@import "@fontsource/barlow-condensed/300.css";
+@import "@fontsource/barlow-condensed/400.css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+@theme {
+  --color-bg: #090909;
+  --color-surface: #111111;
+  --color-ink: #F1F0EB;
+  --color-dim: #8B8B86;
+  --color-accent: #FF5A1F;
+  --color-line: #292929;
+  --font-display: "DAMN", "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+}
+
+/* Licensed DAMN Regular: place DAMN-Regular.woff2 in frontend/public/fonts/ and
+   uncomment the block below. Until then Barlow Condensed is used.
+@font-face { font-family: "DAMN"; src: url("/fonts/DAMN-Regular.woff2") format("woff2"); font-display: swap; }
+*/
+
+html, body, #root { height: 100%; }
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--color-accent); color: var(--color-bg); }
+.label { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-dim); }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.display { font-family: var(--font-display); font-weight: 300; letter-spacing: 0.01em; line-height: 0.92; }
+.hairline { border-color: var(--color-line); }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 1px solid var(--color-accent); outline-offset: 2px;
+}
+.btn { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+  border: 1px solid var(--color-line); padding: 7px 12px; color: var(--color-ink); transition: border-color .2s, color .2s; }
+.btn:hover:not(:disabled) { border-color: var(--color-accent); color: var(--color-accent); }
+.btn:disabled { opacity: .35; cursor: not-allowed; }
+.btn-accent { border-color: var(--color-accent); color: var(--color-accent); }
+.prose-emb p { color: #c9c8c2; line-height: 1.65; margin: 0 0 1em; max-width: 68ch; }
+.prose-emb h3 { font-family: var(--font-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--color-dim); margin: 2.2em 0 .8em; }
+.prose-emb li { color: #c9c8c2; line-height: 1.6; margin: .25em 0; max-width: 68ch; }
+input, select, textarea { background: var(--color-surface); border: 1px solid var(--color-line); color: var(--color-ink); padding: 6px 8px; font-family: var(--font-mono); font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

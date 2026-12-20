@@ -10,3 +10,4 @@ results/
 .env
 frontend/test-results/
 frontend/playwright-report/
+results_sym.log

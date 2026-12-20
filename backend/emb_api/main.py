@@ -254,6 +254,25 @@ def create_app(s: Settings | None = None, start_hosts: bool = True) -> FastAPI:
                                 "comparisons require replicated runs (see Lab → headless experiments).")
         return out
 
+    @app.get("/api/research/runs")
+    def research_runs():
+        """Completed replicated headless runs (results/**/summary.json). Labelled synthetic or human."""
+        from .settings import ROOT
+
+        out = []
+        for summ in sorted((ROOT / "results").glob("**/summary.json")):
+            d = summ.parent
+            try:
+                manifest = json.loads((d / "manifest.json").read_text())
+                comps = list(csv.DictReader((d / "comparisons.csv").open())) if (d / "comparisons.csv").exists() else []
+                summary = json.loads(summ.read_text())
+            except (OSError, ValueError):
+                continue
+            out.append({"id": str(d.relative_to(ROOT / "results")), "manifest": manifest,
+                        "universes": {k: {"runs": v["runs"], "extinctions": v["extinctions"]} for k, v in summary["universes"].items()},
+                        "comparisons": comps})
+        return {"runs": out}
+
     EXPORTS = {
         "metrics": MetricRow, "events": EventRow, "trials": TrialRow, "allocations": AllocationRow, "organisms": OrganismRow,
         "universes": UniverseRow,

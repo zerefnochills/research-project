@@ -150,6 +150,7 @@ class SimulationHost:
             return head + ids.tobytes() + org.tobytes() + food.tobytes(), ids
 
     def appearance(self, uname: str, ids) -> list[dict]:
+        from emb_sim.genome import IDX
         from emb_sim.phenotype import phenotype
 
         with self.lock:
@@ -160,7 +161,8 @@ class SimulationHost:
                 if s is None:
                     continue
                 p = phenotype(w.genome[s])
-                p.update(id=int(i), founder=int(w.founder[s]), generation=int(w.generation[s]))
+                p.update(id=int(i), founder=int(w.founder[s]), generation=int(w.generation[s]),
+                         vision=float(w.genome[s, IDX["vision_range"]]))
                 out.append(p)
             return out
 

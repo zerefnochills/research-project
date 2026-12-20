@@ -1,0 +1,30 @@
+import { lazy, Suspense } from 'react'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { Landing } from './pages/Landing'
+
+const Observatory = lazy(() => import('./pages/Observatory'))
+const Chamber = lazy(() => import('./pages/Chamber'))
+const Inspector = lazy(() => import('./pages/Inspector'))
+const Archive = lazy(() => import('./pages/Archive'))
+const Research = lazy(() => import('./pages/Research'))
+const Lab = lazy(() => import('./pages/Lab'))
+const Gallery = lazy(() => import('./pages/Gallery'))
+
+export function App() {
+  return (
+    <BrowserRouter>
+      <Suspense fallback={<div className="label p-6">Loading…</div>}>
+        <Routes>
+          <Route path="/" element={<Landing />} />
+          <Route path="/observatory" element={<Observatory />} />
+          <Route path="/chamber" element={<Chamber />} />
+          <Route path="/organism/:key/:id" element={<Inspector />} />
+          <Route path="/archive" element={<Archive />} />
+          <Route path="/research" element={<Research />} />
+          <Route path="/lab" element={<Lab />} />
+          <Route path="/gallery" element={<Gallery />} />
+        </Routes>
+      </Suspense>
+    </BrowserRouter>
+  )
+}
