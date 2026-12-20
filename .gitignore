@@ -1,0 +1,12 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/
+node_modules/
+frontend/dist/
+data/
+results/
+*.db
+.env
+frontend/test-results/
+frontend/playwright-report/
