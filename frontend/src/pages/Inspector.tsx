@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { LineChart } from '../components/Chart'
+import { FamilyTree } from '../components/FamilyTree'
 import { AncestryStrip, BrainView, GenomeBars, type AncestorItem } from '../components/Inspect'
 import { Nav } from '../components/Nav'
 import { SpecimenCanvas } from '../components/SpecimenCanvas'
@@ -20,7 +21,9 @@ interface Detail {
   selection_history: { tick: number; amount: number; absorbed: number; source: string; applied: boolean }[]
 }
 
-interface DescNode { id: number; parent: number; generation: number; depth: number; death_tick: number | null; phenotype: Phenotype }
+interface DescNode { id: number; parent: number | null; generation: number; depth: number; birth_tick: number; death_tick: number | null; phenotype: Phenotype }
+
+const ANCESTORS_IN_TREE = 6
 
 function Row({ k, v }: { k: string; v: unknown }) {
   return <div className="flex justify-between border-b hairline py-1.5"><span className="label">{k}</span><span className="mono text-[12px]">{fmt(v)}</span></div>
@@ -41,6 +44,9 @@ export default function Inspector() {
   const [err, setErr] = useState('')
   const [anc, setAnc] = useState<AncestorItem[]>([])
   const [desc, setDesc] = useState<DescNode[]>([])
+  const [genBelow, setGenBelow] = useState(4)
+  const treeBox = useRef<HTMLDivElement>(null)
+  const [treeW, setTreeW] = useState(900)
 
   useEffect(() => {
     let live = true
@@ -49,38 +55,43 @@ export default function Inspector() {
     load()
     const iv = setInterval(load, 2000)
     api.get<{ ancestors: AncestorItem[] }>(`/api/universes/${key}/organisms/${id}/ancestors?depth=60`).then((x) => live && setAnc(x.ancestors)).catch(() => {})
-    api.get<{ nodes: DescNode[] }>(`/api/universes/${key}/organisms/${id}/descendants?depth=4&limit=120`).then((x) => live && setDesc(x.nodes)).catch(() => {})
     return () => { live = false; clearInterval(iv) }
   }, [key, id])
+
+  useEffect(() => {
+    let live = true
+    api.get<{ nodes: DescNode[] }>(`/api/universes/${key}/organisms/${id}/descendants?depth=${genBelow}&limit=300`).then((x) => live && setDesc(x.nodes)).catch(() => {})
+    return () => { live = false }
+  }, [key, id, genBelow])
+
+  useEffect(() => {
+    const el = treeBox.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setTreeW(Math.max(480, el.clientWidth)))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [d === null])
 
   if (err && !d) return <div className="min-h-full"><Nav /><p className="label p-8">{err}</p></div>
   if (!d) return <div className="min-h-full"><Nav /><p className="label p-8">Loading organism…</p></div>
   const s = d.state
   const changed = d.inherited_mutations.map((m) => m.gene)
-  const byParent = new Map<number, DescNode[]>()
-  for (const n of desc) if (n.depth > 0) byParent.set(n.parent, [...(byParent.get(n.parent) ?? []), n])
-  const renderTree = (pid: number, depth: number): React.ReactNode => (byParent.get(pid) ?? []).map((n) => (
-    <div key={n.id}>
-      <div style={{ paddingLeft: depth * 18 }} className="flex items-center gap-2 py-0.5">
-        <SpecimenCanvas p={{ ...n.phenotype, id: n.id }} size={34} scale={1.0} animate={false} />
-        <Link to={`/organism/${key}/${n.id}`} className="mono text-[11px] hover:text-accent">#{n.id}</Link>
-        <span className="label">G{n.generation} {n.death_tick ? '· †' : '· alive'}</span>
-      </div>
-      {renderTree(n.id, depth + 1)}
-    </div>
-  ))
+  const treeNodes = [
+    ...anc.slice(1, 1 + ANCESTORS_IN_TREE).map((a, i, arr) => ({ ...a, parent: arr[i + 1]?.id ?? null })),
+    ...desc,
+  ]
 
   return (
     <div className="min-h-full">
       <Nav />
       <main className="mx-auto grid max-w-[1400px] gap-10 px-6 py-8 lg:grid-cols-[440px_1fr]">
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <div>
             <div className="label">{d.universe} · organism</div>
-            <h1 className="display text-7xl">#{id}</h1>
+            <h1 className="display text-6xl md:text-7xl">#{id}</h1>
             <div className="label mt-2">{s.alive ? <span className="text-accent">● alive</span> : `deceased at tick ${fmt(s.death_tick)} (${s.cause})`}</div>
           </div>
-          <div className="border hairline bg-[#0c0c0c]"><SpecimenCanvas p={{ ...d.phenotype, id: Number(id) }} size={438} /></div>
+          <div className="border hairline bg-[#0c0c0c] [&_canvas]:!h-auto [&_canvas]:!w-full"><SpecimenCanvas p={{ ...d.phenotype, id: Number(id) }} size={438} /></div>
           <div>
             <Row k="Generation depth" v={s.generation} />
             <Row k="Born (tick)" v={s.birth_tick} />
@@ -123,10 +134,17 @@ export default function Inspector() {
               </tbody></table>
             )}
           </Section>
-          <div className="grid gap-8 xl:grid-cols-2">
-            <Section title="Descendants" note={`${Math.max(0, desc.length - 1)} shown (≤4 generations)`}>
-              <div className="max-h-80 overflow-auto">{desc.length > 1 ? renderTree(Number(id), 0) : <p className="label">No descendants yet.</p>}</div>
-            </Section>
+          <Section title="Family tree" note={`${Math.min(ANCESTORS_IN_TREE, Math.max(0, anc.length - 1))} ancestors · ${Math.max(0, desc.length - 1)} descendants · lines are lifespans in each organism's own colour`}>
+            <div className="mb-2 flex items-center gap-2">
+              <span className="label">Generations below</span>
+              {[2, 4, 8].map((g) => <button key={g} className={`btn px-2 py-0.5 ${genBelow === g ? 'btn-accent' : ''}`} onClick={() => setGenBelow(g)}>{g}</button>)}
+              {desc.length >= 300 && <span className="label normal-case tracking-normal">truncated at 300 descendants</span>}
+            </div>
+            <div ref={treeBox} className="max-h-[520px] overflow-auto border hairline bg-[#0c0c0c]">
+              <FamilyTree nodes={treeNodes} focus={Number(id)} universe={key} now={d.tick} width={treeW} />
+            </div>
+          </Section>
+          <div>
             <Section title="Selection history">
               {d.selection_history.length === 0 ? <p className="label">Never received external energy.</p> : (
                 <table className="mono w-full text-[11px]"><tbody>

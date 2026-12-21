@@ -28,6 +28,8 @@ class Settings:
     research_seed: int = field(default_factory=lambda: int(os.environ.get("EMB_RESEARCH_SEED", "1001")))
     research_population: int = field(default_factory=lambda: int(os.environ.get("EMB_RESEARCH_POPULATION", "500")))
     cors_origins: list[str] = field(default_factory=lambda: os.environ.get("EMB_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(","))
+    replay_max_ticks: int = field(default_factory=lambda: int(os.environ.get("EMB_REPLAY_MAX_TICKS", "6000")))
+    max_replays: int = field(default_factory=lambda: int(os.environ.get("EMB_MAX_REPLAYS", "3")))
     trial_min_view_ms: int = field(default_factory=lambda: int(os.environ.get("EMB_TRIAL_MIN_VIEW_MS", "2500")))
     trial_ttl_s: int = field(default_factory=lambda: int(os.environ.get("EMB_TRIAL_TTL_S", "120")))
     trials_per_session_per_hour: int = field(default_factory=lambda: int(os.environ.get("EMB_TRIALS_PER_HOUR", "240")))

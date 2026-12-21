@@ -81,6 +81,7 @@ export class WorldRenderer {
   private el: HTMLElement
   private stream: SimStream
   private ambient: boolean
+  reduceMotion = false
   private world = new Container()
   private foodLayer = new Container()
   private glowLayer = new Container()
@@ -131,12 +132,27 @@ export class WorldRenderer {
 
   private bindInput() {
     const c = this.app.canvas
+    c.style.touchAction = 'none'
     let drag: { x: number; y: number; cx: number; cy: number; moved: boolean } | null = null
+    const touches = new Map<number, { x: number; y: number }>()
+    let pinch: { d: number; zoom: number } | null = null
+    const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y) }
     c.addEventListener('pointerdown', (e) => {
-      drag = { x: e.clientX, y: e.clientY, cx: this.camera.cx, cy: this.camera.cy, moved: false }
+      touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
       c.setPointerCapture(e.pointerId)
+      if (touches.size === 2) {
+        pinch = { d: spread(), zoom: this.camera.zoom }
+        drag = null
+        return
+      }
+      drag = { x: e.clientX, y: e.clientY, cx: this.camera.cx, cy: this.camera.cy, moved: false }
     })
     c.addEventListener('pointermove', (e) => {
+      if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      if (pinch && touches.size === 2) {
+        this.camera.zoom = Math.min(24, Math.max(0.25, pinch.zoom * (spread() / Math.max(1, pinch.d))))
+        return
+      }
       if (!drag) return
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y
       if (Math.hypot(dx, dy) > 4) {
@@ -146,10 +162,16 @@ export class WorldRenderer {
       this.camera.cx = drag.cx - dx / this.camera.zoom
       this.camera.cy = drag.cy - dy / this.camera.zoom
     })
+    const release = (e: PointerEvent) => {
+      touches.delete(e.pointerId)
+      if (touches.size < 2) pinch = null
+    }
     c.addEventListener('pointerup', (e) => {
-      if (drag && !drag.moved) this.pick(e.clientX, e.clientY)
+      if (drag && !drag.moved && !pinch) this.pick(e.clientX, e.clientY)
       drag = null
+      release(e)
     })
+    c.addEventListener('pointercancel', (e) => { drag = null; release(e) })
     c.addEventListener('wheel', (e) => {
       e.preventDefault()
       const r = c.getBoundingClientRect()
@@ -235,7 +257,7 @@ export class WorldRenderer {
     const f = this.stream.curr
     if (!f) return
     const now = performance.now()
-    const t = (now - this.t0) / 1000
+    const t = this.reduceMotion ? 0 : (now - this.t0) / 1000
     const prev = this.stream.prev
     const a = this.stream.alpha(now)
     const W = f.width, H = f.height
@@ -246,7 +268,7 @@ export class WorldRenderer {
       this.camera.cy = H / 2
       this.camera.zoom = this.ambient ? Math.max(view.w / W, view.h / H) * 1.25 : Math.min(view.w / W, view.h / H) * 0.98
     }
-    if (this.ambient) {
+    if (this.ambient && !this.reduceMotion) {
       this.camera.cx += 0.06
       this.camera.cy += 0.025
     }

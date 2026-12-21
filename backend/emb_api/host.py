@@ -20,6 +20,41 @@ log = logging.getLogger("emb.host")
 MAGIC = 0x31424D45  # "EMB1"
 
 
+def encode_frame(w: World) -> tuple[bytes, np.ndarray]:
+    """Binary frame: header (magic, tick, nOrg, nFood, width, height), u32 ids,
+    f32 [x, y, heading, speed_frac, energy_frac] per organism, f32 [x, y] per food."""
+    from emb_sim.genome import IDX
+
+    A = w.living_slots()
+    ids = w.ids[A].astype("<u4")
+    g = w.genome[A]
+    org = np.empty((len(A), 5), "<f4")
+    org[:, 0:2] = w.pos[A]
+    org[:, 2] = w.heading[A]
+    org[:, 3] = w.speed[A] / g[:, IDX["max_speed"]]
+    org[:, 4] = w.energy[A] / g[:, IDX["max_energy"]]
+    food = w.food_pos[w.food_alive].astype("<f4")
+    head = struct.pack("<IIIIff", MAGIC, w.tick, len(A), len(food), w.cfg.world.width, w.cfg.world.height)
+    return head + ids.tobytes() + org.tobytes() + food.tobytes(), ids
+
+
+def appearance(w: World, ids) -> list[dict]:
+    """Phenotype descriptions for the given living organism ids."""
+    from emb_sim.genome import IDX
+    from emb_sim.phenotype import phenotype
+
+    out = []
+    for i in ids:
+        s = w.slot_of.get(int(i))
+        if s is None:
+            continue
+        p = phenotype(w.genome[s])
+        p.update(id=int(i), founder=int(w.founder[s]), generation=int(w.generation[s]),
+                 vision=float(w.genome[s, IDX["vision_range"]]))
+        out.append(p)
+    return out
+
+
 class SimulationHost:
     def __init__(self, name: str, context: str, cfg: ExperimentConfig, store: Store | None, tps: float,
                  checkpoint_interval: int = 3000, experiment: Experiment | None = None):
@@ -131,40 +166,12 @@ class SimulationHost:
 
     # -------------------------------------------------------------- snapshots
     def snapshot(self, uname: str) -> tuple[bytes, np.ndarray]:
-        """Binary frame: header (magic, tick, nOrg, nFood, width, height), u32 ids,
-        f32 [x, y, heading, speed_frac, energy_frac] per organism, f32 [x, y] per food."""
         with self.lock:
-            w = self.world(uname)
-            A = w.living_slots()
-            ids = w.ids[A].astype("<u4")
-            g = w.genome[A]
-            from emb_sim.genome import IDX
-
-            org = np.empty((len(A), 5), "<f4")
-            org[:, 0:2] = w.pos[A]
-            org[:, 2] = w.heading[A]
-            org[:, 3] = w.speed[A] / g[:, IDX["max_speed"]]
-            org[:, 4] = w.energy[A] / g[:, IDX["max_energy"]]
-            food = w.food_pos[w.food_alive].astype("<f4")
-            head = struct.pack("<IIIIff", MAGIC, w.tick, len(A), len(food), w.cfg.world.width, w.cfg.world.height)
-            return head + ids.tobytes() + org.tobytes() + food.tobytes(), ids
+            return encode_frame(self.world(uname))
 
     def appearance(self, uname: str, ids) -> list[dict]:
-        from emb_sim.genome import IDX
-        from emb_sim.phenotype import phenotype
-
         with self.lock:
-            w = self.world(uname)
-            out = []
-            for i in ids:
-                s = w.slot_of.get(int(i))
-                if s is None:
-                    continue
-                p = phenotype(w.genome[s])
-                p.update(id=int(i), founder=int(w.founder[s]), generation=int(w.generation[s]),
-                         vision=float(w.genome[s, IDX["vision_range"]]))
-                out.append(p)
-            return out
+            return appearance(self.world(uname), ids)
 
     def describe(self) -> dict:
         with self.lock:

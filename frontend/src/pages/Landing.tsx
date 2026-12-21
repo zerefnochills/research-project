@@ -1,19 +1,23 @@
 import { Link } from 'react-router-dom'
 import { brand, projectLabel } from '../brand'
-import { Wordmark } from '../components/Nav'
+import { MotionToggle, Wordmark } from '../components/Nav'
 import { WorldView } from '../components/WorldView'
+import { useUi } from '../store/ui'
 
 export function Landing() {
+  const reduceMotion = useUi((s) => s.reduceMotion)
   return (
     <main className="relative h-full overflow-hidden">
-      <div className="absolute inset-0 opacity-60" aria-hidden>
-        <WorldView universe="sandbox.S" ambient />
-      </div>
+      {!reduceMotion && (
+        <div className="absolute inset-0 opacity-60" aria-hidden>
+          <WorldView universe="sandbox.S" ambient />
+        </div>
+      )}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(9,9,9,0.15)_0%,rgba(9,9,9,0.85)_70%)]" />
       <div className="relative z-10 flex h-full flex-col justify-between px-8 py-7 md:px-14 md:py-12">
-        <div className="flex items-baseline justify-between">
-          <Wordmark />
-          <span className="label">{projectLabel} · Live ecosystem</span>
+        <div className="flex items-center justify-between">
+          <Wordmark height={28} />
+          <span className="flex items-center gap-5"><span className="label hidden sm:inline">{projectLabel} · Live ecosystem</span><MotionToggle /></span>
         </div>
         <div className="max-w-4xl">
           <div className="label mb-6 text-accent">{projectLabel} — First study</div>

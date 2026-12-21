@@ -5,7 +5,8 @@
   "studyTitle": "The Evolution of Beauty",
   "tagline": "What evolves when beauty becomes a survival advantage?",
   "selectionQuestion": "Which organism do you find most visually appealing?",
-  "logoPath": null,
+  "logoPath": "/brand/ember-mark.png",
   "displayFontFamily": null,
-  "contactNote": "EMBER is an independent experimental technology research lab."
+  "contactNote": "EMBER is an independent experimental technology research lab.",
+  "logoAspect": 2.202
 }

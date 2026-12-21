@@ -72,6 +72,23 @@ Messages, at `EMB_SNAPSHOT_HZ` (12 Hz):
 ~24 B per organism → ~13 KB per frame at 500 organisms. The client interpolates between the two
 latest frames (toroidal-aware), one frame behind real time.
 
+
+## Replay stream — `/ws/replay/{host}.{universe}?tick=T`
+
+Tick-level replay of recorded history (`backend/emb_api/replay.py`). The server restores the
+checkpoint at or before `T` into a private `World`, re-queues the external allocations recorded for
+the interval, and steps the engine; frames use the same `appear` + binary format as the live stream.
+The interval ends at the next checkpoint (or the live tick, capped at `EMB_REPLAY_MAX_TICKS`).
+
+- server → client: `{"type":"hello","start","end","verifiable"}`, then frames and
+  `{"type":"replay","tick","playing","speed","verified"}` whenever these change. `verified` becomes
+  `true`/`false` when the replay reaches a checkpoint tick and its state hash is compared with the
+  stored one.
+- client → server: `{"cmd":"play"|"pause"}`, `{"cmd":"speed","value":1–50}` (ticks per frame),
+  `{"cmd":"seek","tick":t}`. Backward seeks restore the nearest in-memory keyframe (every 250 ticks).
+- Limits: at most `EMB_MAX_REPLAYS` concurrent replays (close code 4429 beyond that); idle replays
+  close after 10 minutes. Replays never touch the live simulation or the database.
+
 ## Rendering
 
 - `lib/specimen.ts` turns a phenotype into geometry (single source of truth).

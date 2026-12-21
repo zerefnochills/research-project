@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { drawSpecimen } from '../lib/canvasDraw'
 import { buildSpecimen } from '../lib/specimen'
 import type { Phenotype } from '../lib/types'
+import { useUi } from '../store/ui'
 
 interface Props {
   p: Phenotype
@@ -15,7 +16,8 @@ interface Props {
 }
 
 /** A single organism rendered with Canvas2D from its phenotype. */
-export function SpecimenCanvas({ p, scale, size = 160, heading = -Math.PI / 2, animate = true, className, label }: Props) {
+export function SpecimenCanvas({ p, scale, size = 160, heading = -Math.PI / 2, animate: animateProp = true, className, label }: Props) {
+  const animate = animateProp && !useUi((s) => s.reduceMotion)
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const c = ref.current

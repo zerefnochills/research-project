@@ -8,7 +8,8 @@ const Inspector = lazy(() => import('./pages/Inspector'))
 const Archive = lazy(() => import('./pages/Archive'))
 const Research = lazy(() => import('./pages/Research'))
 const Lab = lazy(() => import('./pages/Lab'))
-const Gallery = lazy(() => import('./pages/Gallery'))
+// Development aid only: excluded from production builds.
+const Gallery = import.meta.env.DEV ? lazy(() => import('./pages/Gallery')) : null
 
 export function App() {
   return (
@@ -22,7 +23,7 @@ export function App() {
           <Route path="/archive" element={<Archive />} />
           <Route path="/research" element={<Research />} />
           <Route path="/lab" element={<Lab />} />
-          <Route path="/gallery" element={<Gallery />} />
+          {Gallery && <Route path="/gallery" element={<Gallery />} />}
         </Routes>
       </Suspense>
     </BrowserRouter>

@@ -25,17 +25,17 @@ Welch tests, circular statistics, selection differentials, CSV/JSON exports, Lab
 ✅ Genome history for every organism, ancestors/descendants, inherited-mutation diffs, energy
 histories, checkpoints, historic population reconstruction, timeline with event markers,
 deterministic replay verification, restore/branch from the Lab, side-by-side universe charts.
-🟡 Timeline scrubbing is checkpoint-granular (every 3000 ticks by default), not tick-continuous.
-⬜ Visual family-tree graph (currently an indented tree list); animated replay of historic intervals.
+✅ Tick-level replay of any recorded interval (play/pause/speed/seek), hash-verified against the
+next checkpoint; family-tree graph (lifespans on a shared time axis) in the Inspector.
 
 ## Phase 6 — Public release 🟡
 ✅ Environment configuration, single-image Dockerfile + compose, CI workflow, production static
 serving (verified locally), security fundamentals (ARCHITECTURE.md).
 🟡 Docker image and compose **not built** (no Docker daemon in the development environment);
-GitHub Actions workflow not yet run; PostgreSQL configured but untested.
+GitHub Actions CI passes; PostgreSQL configured but untested.
+✅ Official EMBER logo, favicon; mobile layouts; reduced-motion mode; `/gallery` dev-only.
 ⬜ Persistent/distributed rate limiting, bot mitigation, reverse proxy + TLS guide, observability,
-mobile layouts, simulation reduced-motion mode, screen-reader alternative for the observatory,
-legal review of consent text, data-retention policy.
+screen-reader alternative for the observatory, legal review of consent text, data-retention policy.
 
 ## Known issues
 
@@ -45,13 +45,13 @@ legal review of consent text, data-retention policy.
 - `appear` messages are per connection; a viewer reconnecting re-downloads phenotypes (fine at 500,
   heavier at 5000).
 - Checkpoint retention thins old periodic checkpoints, so very old history becomes coarse.
-- The `/gallery` route is a development aid and is publicly reachable.
+- The logo is a raster (PNG) taken from the supplied image; an SVG master would render sharper.
+- Replays are CPU-bound on the server (≈ one tick of engine time per replayed tick).
 
 ## Next steps (suggested order)
 
 1. Run the benchmark and the replicated synthetic study on the target Windows laptop; record results.
-2. Build and smoke-test the Docker image; run CI.
+2. Build and smoke-test the Docker image.
 3. Run ≥ 10 replicates of a `random` synthetic chooser (negative control) and of two directional
    models; check B–C differences behave as expected.
 4. Pilot human participation with a small group; review consent text.
-5. Family-tree graph view; tick-level replay viewer between checkpoints.

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { LineChart, SERIES_COLOURS } from '../components/Chart'
 import { AncestryStrip, type AncestorItem } from '../components/Inspect'
 import { Nav } from '../components/Nav'
+import { ReplayPanel } from '../components/Replay'
 import { SpecimenCanvas } from '../components/SpecimenCanvas'
 import { api, fmt } from '../lib/api'
 import { drawSpecimen } from '../lib/canvasDraw'
@@ -41,6 +42,7 @@ export default function Archive() {
   const [checkpoints, setCheckpoints] = useState<number[]>([])
   const [cpIndex, setCpIndex] = useState(0)
   const [snap, setSnap] = useState<HistoryPop | null>(null)
+  const [replayAt, setReplayAt] = useState<number | null>(null)
   const [living, setLiving] = useState<{ id: number; generation: number; phenotype: Phenotype }[]>([])
   const [lineageOf, setLineageOf] = useState<number | null>(null)
   const [anc, setAnc] = useState<AncestorItem[]>([])
@@ -50,6 +52,7 @@ export default function Archive() {
   useEffect(() => { api.get<{ hosts: HostInfo[] }>('/api/universes').then((d) => setHosts(d.hosts)).catch(() => {}) }, [])
 
   useEffect(() => {
+    setReplayAt(null)
     api.get<{ rows: MetricRow[] }>(`/api/universes/${key}/metrics?every=2`).then((d) => setRows(d.rows)).catch(() => setRows([]))
     api.get<{ events: ArchiveEvent[] }>(`/api/universes/${key}/events?limit=500`).then((d) => setEvents(d.events)).catch(() => setEvents([]))
     api.get<{ checkpoints: { tick: number }[] }>(`/api/universes/${key}/history`).then((d) => {
@@ -62,6 +65,8 @@ export default function Archive() {
       setLineageOf(d.organisms[0]?.id ?? null)
     }).catch(() => setLiving([]))
   }, [key])
+
+  useEffect(() => { setReplayAt(null) }, [cpIndex])
 
   useEffect(() => {
     if (!checkpoints.length) { setSnap(null); return }
@@ -89,7 +94,7 @@ export default function Archive() {
         <header className="flex flex-wrap items-end justify-between gap-6">
           <div>
             <div className="label">Living archive</div>
-            <h1 className="display text-7xl">Evolutionary record</h1>
+            <h1 className="display text-5xl md:text-7xl">Evolutionary record</h1>
             <p className="mt-3 max-w-2xl text-[14px] text-dim">Every entry below is produced by a measured quantity crossing a documented threshold. Nothing is scripted or curated.</p>
           </div>
           <label><span className="label">Universe</span><br />
@@ -101,7 +106,7 @@ export default function Archive() {
 
         <section className="grid gap-10 lg:grid-cols-[1fr_380px]">
           <div className="space-y-6">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <span className="label">Timeline</span>
               <select value={metric} onChange={(e) => setMetric(e.target.value)}>{METRICS.map((m) => <option key={m}>{m}</option>)}</select>
               <span className="label normal-case tracking-normal">orange rules mark archive events · click to jump to nearest checkpoint</span>
@@ -110,13 +115,20 @@ export default function Archive() {
               cursor={checkpoints[cpIndex] ?? null}
               onScrub={(x) => { if (checkpoints.length) setCpIndex(checkpoints.reduce((b, t, i) => (Math.abs(t - x) < Math.abs(checkpoints[b] - x) ? i : b), 0)) }} />
             <div>
-              <div className="flex items-center gap-4">
+              <div className="flex flex-wrap items-center gap-4">
                 <span className="label">Historical population</span>
-                <input type="range" min={0} max={Math.max(0, checkpoints.length - 1)} value={cpIndex} onChange={(e) => setCpIndex(Number(e.target.value))} className="flex-1 accent-[#FF5A1F]" aria-label="Checkpoint" />
+                <input type="range" min={0} max={Math.max(0, checkpoints.length - 1)} value={cpIndex} onChange={(e) => setCpIndex(Number(e.target.value))} className="min-w-40 flex-1 accent-[#FF5A1F]" aria-label="Checkpoint" />
                 <span className="mono text-[12px]">t {fmt(checkpoints[cpIndex])} · {snap ? `${snap.population} organisms` : '—'}</span>
+                <button className="btn" disabled={!snap} onClick={() => setReplayAt(replayAt === null ? checkpoints[cpIndex] : null)}>
+                  {replayAt === null ? 'Replay from here' : 'Back to snapshot'}
+                </button>
               </div>
-              <p className="label mt-1 normal-case tracking-normal">Reconstructed from saved checkpoints (deterministic restoration of the full ecosystem state).</p>
-              <div className="mt-3">{snap ? <HistoricFrame snap={snap} /> : <p className="label">No checkpoint yet.</p>}</div>
+              <p className="label mt-1 normal-case tracking-normal">Reconstructed from saved checkpoints (deterministic restoration of the full ecosystem state). Replay re-runs the interval to the next checkpoint tick by tick.</p>
+              <div className="mt-3">
+                {replayAt !== null && snap
+                  ? <ReplayPanel key={`${key}@${replayAt}`} universe={key} tick={replayAt} width={snap.width} height={snap.height} onClose={() => setReplayAt(null)} />
+                  : snap ? <HistoricFrame snap={snap} /> : <p className="label">No checkpoint yet.</p>}
+              </div>
             </div>
           </div>
           <div>
@@ -155,7 +167,7 @@ export default function Archive() {
 
         {research && (
           <section className="space-y-3">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <h2 className="label">Side-by-side — research universes</h2>
               <select value={compareMetric} onChange={(e) => setCompareMetric(e.target.value)}>{METRICS.map((m) => <option key={m}>{m}</option>)}</select>
               <span className="flex gap-3">{Object.keys(compare).map((n) => <span key={n} className="mono text-[11px]" style={{ color: SERIES_COLOURS[n] ?? '#ccc' }}>{n}</span>)}</span>

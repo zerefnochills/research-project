@@ -8,6 +8,7 @@ export interface Brand {
   tagline: string
   selectionQuestion: string
   logoPath: string | null
+  logoAspect?: number
   displayFontFamily: string | null
   contactNote: string
 }

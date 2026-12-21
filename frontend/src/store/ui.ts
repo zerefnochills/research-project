@@ -2,7 +2,13 @@ import { create } from 'zustand'
 import type { Overlays } from '../lib/pixiWorld'
 import type { MetricRow } from '../lib/types'
 
+const prefersReduced = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+const storedMotion = typeof localStorage !== 'undefined' ? localStorage.getItem('emb.reduceMotion') : null
+
 interface UiState {
+  /** Reduced motion: no pulsation, no ambient camera drift, static specimens. OS preference unless overridden. */
+  reduceMotion: boolean
+  setReduceMotion: (v: boolean) => void
   universe: string
   selected: number | null
   follow: boolean
@@ -20,6 +26,11 @@ interface UiState {
 }
 
 export const useUi = create<UiState>((set) => ({
+  reduceMotion: storedMotion === null ? prefersReduced : storedMotion === '1',
+  setReduceMotion: (reduceMotion) => {
+    localStorage.setItem('emb.reduceMotion', reduceMotion ? '1' : '0')
+    set({ reduceMotion })
+  },
   universe: 'sandbox.S',
   selected: null,
   follow: false,

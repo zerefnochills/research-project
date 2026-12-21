@@ -25,7 +25,9 @@ from emb_sim.genome import GENES, N_TRAITS
 from . import queries
 from .admin import router as admin_router
 from .db import AllocationRow, CheckpointRow, EventRow, MetricRow, OrganismRow, TrialRow, UniverseRow, make_engine, make_sessionmaker
+from .host import appearance, encode_frame
 from .manager import Manager
+from .replay import Replay
 from .participation import Participation, ParticipationError
 from .settings import Settings, settings as default_settings
 from .store import Store, clean
@@ -335,6 +337,83 @@ def create_app(s: Settings | None = None, start_hosts: bool = True) -> FastAPI:
                 await asyncio.sleep(max(0.0, period - (time.perf_counter() - t0)))
         except (WebSocketDisconnect, RuntimeError):
             return
+
+    replay_slots = asyncio.Semaphore(s.max_replays)
+
+    @app.websocket("/ws/replay/{key}")
+    async def ws_replay(ws: WebSocket, key: str, tick: int = 0):
+        """Tick-level replay of a recorded interval (see replay.py). Client messages:
+        {"cmd": "play"|"pause"}, {"cmd": "speed", "value": ticks_per_frame}, {"cmd": "seek", "tick": t}."""
+        c: Ctx = ws.app.state.ctx
+        await ws.accept()
+        if replay_slots.locked():
+            await ws.send_text(json.dumps({"type": "error", "detail": "replay capacity reached, try again shortly"}))
+            await ws.close(code=4429)
+            return
+        async with replay_slots:
+            try:
+                limit = None
+                try:
+                    h, u = c.manager.resolve(key)
+                    limit = h.tick
+                except KeyError:
+                    pass
+                c.store.flush()
+                rp = await asyncio.to_thread(Replay, c.Session, key, tick, s.replay_max_ticks, limit)
+            except LookupError as e:
+                await ws.send_text(json.dumps({"type": "error", "detail": str(e)}))
+                await ws.close(code=4404)
+                return
+            state = {"playing": False, "speed": 2, "seek": None}
+
+            async def reader():
+                while True:
+                    msg = json.loads(await ws.receive_text())
+                    cmd = msg.get("cmd")
+                    if cmd in ("play", "pause"):
+                        state["playing"] = cmd == "play"
+                    elif cmd == "speed":
+                        state["speed"] = int(min(50, max(1, msg.get("value", 1))))
+                    elif cmd == "seek":
+                        state["seek"] = int(msg.get("tick", rp.start))
+
+            rtask = asyncio.create_task(reader())
+            sent: set[int] = set()
+            period = 1.0 / s.snapshot_hz
+            last_status = None
+            try:
+                await ws.send_text(json.dumps({"type": "hello", "key": key, "replay": True, "start": rp.start, "end": rp.end,
+                                               "snapshot_hz": s.snapshot_hz, "verifiable": rp.expected_hash is not None}))
+                idle_since = time.perf_counter()
+                while not rtask.done():
+                    t0 = time.perf_counter()
+                    if state["seek"] is not None:
+                        target, state["seek"] = state["seek"], None
+                        await asyncio.to_thread(rp.seek, target)
+                        sent.clear()
+                    elif state["playing"] and rp.tick < rp.end:
+                        await asyncio.to_thread(rp.advance, state["speed"])
+                        idle_since = t0
+                    if rp.tick >= rp.end:
+                        state["playing"] = False
+                    frame, ids = encode_frame(rp.world)
+                    new = set(ids.tolist()) - sent
+                    if new:
+                        await ws.send_text(json.dumps({"type": "appear", "organisms": appearance(rp.world, sorted(new))}))
+                        sent |= new
+                    await ws.send_bytes(frame)
+                    status = (rp.tick, state["playing"], state["speed"], rp.verified)
+                    if status != last_status:
+                        last_status = status
+                        await ws.send_text(json.dumps({"type": "replay", "tick": rp.tick, "playing": state["playing"],
+                                                       "speed": state["speed"], "verified": rp.verified}))
+                    if time.perf_counter() - idle_since > 600:
+                        break
+                    await asyncio.sleep(max(0.0, period - (time.perf_counter() - t0)))
+            except (WebSocketDisconnect, RuntimeError):
+                pass
+            finally:
+                rtask.cancel()
 
     app.include_router(admin_router)
 

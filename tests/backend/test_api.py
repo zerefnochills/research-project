@@ -112,6 +112,43 @@ def test_checkpoint_replay_verification(client):
         assert r["match"], r
 
 
+def _replay_status(ws, tick):
+    for _ in range(500):
+        m = ws.receive()
+        if m.get("text"):
+            import json
+            msg = json.loads(m["text"])
+            if msg["type"] == "replay" and msg["tick"] == tick:
+                return msg
+    raise AssertionError(f"no replay status for tick {tick}")
+
+
+def test_tick_level_replay_reproduces_recorded_interval(client):
+    a = client.post("/api/admin/hosts/research/checkpoint", headers=ADMIN).json()["tick"]
+    tok = client.post("/api/participation/session", json={"research_consent": True}).json()["token"]
+    H = {"Authorization": f"Bearer {tok}"}
+    t = client.post("/api/participation/trials", json={"context": "research"}, headers=H).json()
+    client.post(f"/api/participation/trials/{t['trial_id']}/decision", json={"slot": 0}, headers=H)
+    time.sleep(0.4)
+    client.post("/api/admin/hosts/research/checkpoint", headers=ADMIN)
+    with client.websocket_connect(f"/ws/replay/research.B?tick={a}") as ws:
+        hello = ws.receive_json()
+        assert hello["type"] == "hello" and hello["start"] == a and hello["end"] > a and hello["verifiable"]
+        ws.send_json({"cmd": "seek", "tick": hello["end"]})
+        assert _replay_status(ws, hello["end"])["verified"] is True
+        mid = a + (hello["end"] - a) // 2
+        ws.send_json({"cmd": "seek", "tick": mid})          # backwards seek via keyframes
+        _replay_status(ws, mid)
+        ws.send_json({"cmd": "speed", "value": 50})
+        ws.send_json({"cmd": "play"})
+        assert _replay_status(ws, hello["end"])["verified"] is True
+
+
+def test_replay_unknown_universe(client):
+    with client.websocket_connect("/ws/replay/nope.X?tick=0") as ws:
+        assert ws.receive_json()["type"] == "error"
+
+
 def test_history_and_restore(client):
     idx = client.get("/api/universes/sandbox.S/history").json()["checkpoints"]
     assert idx

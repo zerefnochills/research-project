@@ -27,6 +27,7 @@ function Stat({ k, v }: { k: string; v: unknown }) {
 export default function Observatory() {
   const ui = useUi()
   const [hosts, setHosts] = useState<HostInfo[]>([])
+  const [panel, setPanel] = useState<'view' | 'stats' | null>(null)
   const [publicControl, setPublicControl] = useState(false)
   const [detail, setDetail] = useState<OrgDetail | null>(null)
   const [renderer, setRenderer] = useState<{ r: WorldRenderer; s: SimStream } | null>(null)
@@ -73,8 +74,15 @@ export default function Observatory() {
         <Nav transparent />
       </div>
 
+      {/* small screens: panels are collapsed behind toggles */}
+      <div className="absolute left-3 top-14 z-10 flex gap-1 md:hidden">
+        {(['view', 'stats'] as const).map((k) => (
+          <button key={k} className={`btn !px-2 !py-1 bg-bg/80 ${panel === k ? 'btn-accent' : ''}`} aria-expanded={panel === k} onClick={() => setPanel(panel === k ? null : k)}>{k}</button>
+        ))}
+      </div>
+
       {/* universe + overlays */}
-      <div className="absolute right-5 top-16 z-10 w-56 space-y-3 border hairline bg-bg/80 p-3 backdrop-blur-[2px]">
+      <div className={`${panel === 'view' ? 'block' : 'hidden'} absolute inset-x-3 top-24 z-10 space-y-3 md:inset-x-auto md:right-5 md:top-16 md:block md:w-56 border hairline bg-bg/80 p-3 backdrop-blur-[2px]`}>
         <label className="block">
           <span className="label">Universe</span>
           <select className="mt-1 w-full" value={ui.universe} onChange={(e) => ui.setUniverse(e.target.value)}>
@@ -91,11 +99,11 @@ export default function Observatory() {
             ))}
           </div>
         </div>
-        <p className="label normal-case tracking-normal leading-relaxed">Drag to pan · wheel to zoom · click an organism · F follows · Esc clears</p>
+        <p className="label normal-case tracking-normal leading-relaxed">Drag to pan · wheel or pinch to zoom · click an organism · F follows · Esc clears</p>
       </div>
 
       {/* population statistics */}
-      <div className="absolute bottom-5 left-5 z-10 w-64 border hairline bg-bg/80 p-3 backdrop-blur-[2px]" data-testid="stats">
+      <div className={`${panel === 'stats' ? 'block' : 'hidden'} absolute left-3 top-24 z-10 w-64 border md:bottom-5 md:left-5 md:top-auto md:block hairline bg-bg/80 p-3 backdrop-blur-[2px]`} data-testid="stats">
         <div className="mb-2 flex items-center justify-between">
           <span className="label">Population</span>
           <span className={`label ${ui.status === 'open' ? 'text-accent' : ''}`}>{ui.status === 'open' ? '● live' : ui.status}</span>
@@ -114,7 +122,7 @@ export default function Observatory() {
 
       {/* time controls (local sandbox only) */}
       {isSandbox && publicControl && (
-        <div className="absolute bottom-5 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 border hairline bg-bg/80 p-1.5">
+        <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 border hairline bg-bg/80 p-1.5 md:bottom-5">
           <button className="btn !py-1" onClick={() => control(ui.running ? 'pause' : 'resume')}>{ui.running ? 'Pause' : 'Resume'}</button>
           {[0.5, 1, 2, 4, 8].map((s) => (
             <button key={s} className={`btn !py-1 ${ui.speed === s ? 'btn-accent' : ''}`} onClick={() => control('speed', s)}>{s}×</button>
@@ -124,7 +132,7 @@ export default function Observatory() {
 
       {/* selected organism */}
       {ui.selected !== null && (
-        <aside className="absolute bottom-5 right-5 z-10 w-72 border hairline bg-bg/90 p-4" data-testid="selected-panel">
+        <aside className="absolute inset-x-3 bottom-16 z-10 max-h-[70%] overflow-auto border hairline bg-bg/90 p-4 md:inset-x-auto md:bottom-5 md:right-5 md:max-h-none md:w-72" data-testid="selected-panel">
           <div className="flex items-start justify-between">
             <div>
               <div className="label">Organism</div>

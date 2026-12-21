@@ -36,3 +36,27 @@ test('lab requires a token', async ({ page }) => {
   await page.getByRole('button', { name: 'Enter' }).click()
   await expect(page.getByText('Invalid token')).toBeVisible()
 })
+
+test('official logo is shown in the navigation', async ({ page }) => {
+  await page.goto('/research')
+  const logo = page.getByRole('img', { name: 'EMBER' }).first()
+  await expect(logo).toBeVisible()
+  expect(await logo.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0)
+})
+
+test('archive replays a recorded interval tick by tick', async ({ page }) => {
+  await page.goto('/archive')
+  await page.getByRole('button', { name: 'Replay from here' }).click()
+  const slider = page.getByLabel('Replay position (tick)')
+  await expect(slider).toBeEnabled({ timeout: 15000 })
+  const start = Number(await slider.getAttribute('min'))
+  await page.getByRole('button', { name: 'Play' }).click()
+  await expect.poll(async () => Number(await slider.inputValue()), { timeout: 15000 }).toBeGreaterThan(start)
+})
+
+test('mobile navigation opens a menu', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/research')
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await expect(page.locator('#mobile-nav').getByRole('link', { name: 'Archive' })).toBeVisible()
+})

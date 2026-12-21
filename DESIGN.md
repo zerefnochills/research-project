@@ -19,8 +19,13 @@ Typography: display — *DAMN Regular* when a licensed file is supplied (place
 otherwise **Barlow Condensed Light** (OFL). Body — **Geist** (OFL). Data — **Geist Mono**.
 Fonts are bundled via Fontsource; no external font requests.
 
-Logo: none is invented. A spaced text wordmark (`EMBER`) is used until an official asset is set in
-`config/brand.json → logoPath`.
+Logo: the official EMBER mark, supplied by EMBER (`brand/ember-logo-source.png`, unmodified).
+`frontend/public/brand/ember-mark.png` is the same artwork cropped and converted to off-white
+(#F1F0EB) on transparent — alpha taken from the source luminance, shape untouched — so it sits on
+the dark surfaces; `favicon.png`/`apple-touch-icon.png` place it on a #090909 tile. Configured in
+`config/brand.json → logoPath` (+ `logoAspect`); if `logoPath` is null the text wordmark returns.
+Never redraw, recolour with the accent, or animate the mark. A vector (SVG) master from EMBER
+would be preferable to the raster source.
 
 Rules: no cards-for-everything, no gradients beyond the landing vignette, no glassmorphism, square
 corners, hairline rules instead of boxes, uppercase mono labels for metadata, generous space.
@@ -51,11 +56,23 @@ Principles:
 
 01 Landing (live ambient sandbox behind the title) · 02 Observatory · 03 Selection Chamber ·
 04 Organism Inspector · 05 Archive · 06 Research · 07 Lab (admin). A development-only specimen
-grid lives at `/gallery`.
+grid lives at `/gallery`; it is excluded from production builds.
+
+Inspector family tree: one row per organism, lifespan drawn as a horizontal line in the organism's
+own primary colour (birth → death, or → now), elbow connectors at each birth, selected organism in
+the accent. Time runs left to right on a shared tick axis.
 
 ## Accessibility
 
 Keyboard: chamber choices `1–4`, `S` to skip; observatory `Esc` clears selection, `F` follows.
 Visible focus rings (accent outline). Canvases have ARIA labels; charts have titles.
-`prefers-reduced-motion` disables CSS transitions. Not yet done: reduced-motion mode for the
-simulation canvas itself, a full screen-reader alternative for the observatory, mobile layout tuning.
+Reduced motion: follows `prefers-reduced-motion` unless the visitor overrides it with the
+“Motion” toggle (navigation bar and landing page; remembered in localStorage). When reduced:
+no CSS transitions, no specimen pulsation or animated specimens, no ambient camera drift, and no
+moving ecosystem behind the landing title. Organisms in the Observatory still move, because their
+movement is the content being observed.
+
+Small screens (< 768 px): navigation collapses into a menu; Observatory panels are hidden behind
+“view” and “stats” toggles; pinch to zoom on touch screens.
+
+Not yet done: a full screen-reader alternative for the observatory.
