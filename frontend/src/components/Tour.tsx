@@ -48,15 +48,17 @@ function TourOverlay({ tourKey }: { tourKey: string }) {
     return () => cancelAnimationFrame(raf)
   }, [step?.target, reduce])
 
+  // One stable listener, in the capture phase so no other handler can swallow the key first.
   useEffect(() => {
+    const n = steps.length
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close()
-      if (e.key === 'ArrowRight') setI((v) => Math.min(steps.length - 1, v + 1))
+      if (e.key === 'Escape') { e.preventDefault(); useHelp.getState().markSeen(tourKey); useHelp.getState().endTour() }
+      if (e.key === 'ArrowRight') setI((v) => Math.min(n - 1, v + 1))
       if (e.key === 'ArrowLeft') setI((v) => Math.max(0, v - 1))
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  })
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [tourKey, steps.length])
 
   if (!step) return null
   const vw = window.innerWidth, vh = window.innerHeight

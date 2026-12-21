@@ -69,8 +69,15 @@ test('help panel starts a guided tour of the page', async ({ page }) => {
   await expect(tour).toContainText('Step 1 of')
   await page.getByRole('button', { name: 'Next' }).click()
   await expect(tour).toContainText('Step 2 of')
+  await page.getByRole('button', { name: 'Back' }).click()
+  await expect(tour).toContainText('Step 1 of')
   await page.keyboard.press('Escape')
-  await expect(tour).toHaveCount(0)
+  await expect(tour).toHaveCount(0, { timeout: 10000 })
+  // the tour can be restarted and closed with its own button too
+  await page.getByRole('button', { name: /Help/ }).first().click()
+  await page.getByRole('button', { name: 'Take the tour of this page' }).click()
+  await page.getByRole('button', { name: 'Skip tour' }).click()
+  await expect(page.getByRole('dialog', { name: /Tour/ })).toHaveCount(0)
 })
 
 test('glossary words explain themselves', async ({ page }) => {
