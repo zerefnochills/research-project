@@ -11,12 +11,12 @@ test('observatory streams population statistics', async ({ page }) => {
   await page.goto('/observatory')
   const stats = page.getByTestId('stats')
   await expect(stats.getByText('● live')).toBeVisible({ timeout: 15000 })
-  await expect(stats).toContainText('Organisms')
+  await expect(stats).toContainText('Creatures alive')
 })
 
 test('sandbox selection trial: observe, choose, next trial', async ({ page }) => {
   await page.goto('/chamber')
-  await page.getByRole('button', { name: 'Sandbox only' }).click()
+  await page.getByRole('button', { name: 'Start practising' }).click()
   const first = page.getByRole('button', { name: 'Organism 1' })
   await expect(first).toBeDisabled()
   await expect(first).toBeEnabled({ timeout: 10000 })
@@ -58,5 +58,29 @@ test('mobile navigation opens a menu', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/research')
   await page.getByRole('button', { name: 'Menu' }).click()
-  await expect(page.locator('#mobile-nav').getByRole('link', { name: 'Archive' })).toBeVisible()
+  await expect(page.locator('#mobile-nav').getByRole('link', { name: /History/ })).toBeVisible()
+})
+
+test('help panel starts a guided tour of the page', async ({ page }) => {
+  await page.goto('/observatory')
+  await page.getByRole('button', { name: /Help/ }).first().click()
+  await page.getByRole('button', { name: 'Take the tour of this page' }).click()
+  const tour = page.getByRole('dialog', { name: /Tour/ })
+  await expect(tour).toContainText('Step 1 of')
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(tour).toContainText('Step 2 of')
+  await page.keyboard.press('Escape')
+  await expect(tour).toHaveCount(0)
+})
+
+test('glossary words explain themselves', async ({ page }) => {
+  await page.goto('/observatory')
+  await page.getByTestId('stats').getByRole('button', { name: 'Genetic variety' }).hover()
+  await expect(page.getByRole('tooltip')).toContainText('How different the living creatures')
+})
+
+test('landing explains how it works with live creatures', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Five steps, real creatures' })).toBeVisible()
+  await expect(page.getByText(/Right now \d+ creatures are alive/)).toBeVisible({ timeout: 15000 })
 })

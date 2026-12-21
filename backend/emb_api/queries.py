@@ -51,14 +51,17 @@ def inspect(s, host, uname: str, oid: int) -> dict | None:
         w = host.world(uname)
         live = w.organism_state(oid)
         live_genome = w.genome[w.slot_of[oid]].copy() if live else None
+        pid = live["parent"] if live else None
+        parent_live_genome = w.genome[w.slot_of[pid]].copy() if pid and pid in w.slot_of else None
         hidden = w.cfg.brain.hidden
         tick = w.tick
     row = organism_record(s, key, oid)
     if live is None and row is None:
         return None
     genome = live_genome if live_genome is not None else genome_of(row)
-    parent_row = organism_record(s, key, row.parent) if row is not None and row.parent else None
-    parent_genome = genome_of(parent_row) if parent_row is not None else None
+    pid = pid if pid is not None else (row.parent if row is not None else None)
+    parent_row = organism_record(s, key, pid) if pid and parent_live_genome is None else None
+    parent_genome = parent_live_genome if parent_live_genome is not None else (genome_of(parent_row) if parent_row is not None else None)
     if live is None:
         live = {"id": oid, "alive": False, "parent": row.parent, "founder": row.founder, "generation": row.generation,
                 "birth_tick": row.birth_tick, "death_tick": row.death_tick, "cause": row.cause, "age": row.age,
@@ -73,7 +76,8 @@ def inspect(s, host, uname: str, oid: int) -> dict | None:
         "universe": key, "tick": tick, "state": live,
         "genome": genome_dict(genome), "genes": gene_table(),
         "phenotype": phenotype(genome), "brain_weights": brain_weights(genome, hidden),
-        "inherited_mutations": mutation_diff(genome, parent_genome),
+        # null when the parent's genome is not available (yet), so "no changes" is never claimed falsely
+        "inherited_mutations": mutation_diff(genome, parent_genome) if (parent_genome is not None or not pid) else None,
         "children": [{"id": c.id, "birth_tick": c.birth_tick, "death_tick": c.death_tick} for c in children],
         "selection_history": [{"tick": a.tick, "amount": a.amount, "absorbed": a.absorbed, "source": a.source,
                                "applied": a.applied} for a in allocs],

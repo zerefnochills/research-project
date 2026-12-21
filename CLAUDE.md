@@ -38,4 +38,6 @@ emb-sim bench --sizes 100 500 1000 5000
 
 Python: NumPy vectorised, no per-organism Python loops in the tick except record creation.
 TypeScript: strict, no `any` in new code. UI: follow DESIGN.md tokens; no new accent colours.
+Copy: plain language for the public (DESIGN.md “Writing for everyone”); new technical words get a
+`<Term>` and a glossary entry; new pages get a tour in `src/lib/tours.ts`.
 Commit messages end with the attribution lines given by the environment.

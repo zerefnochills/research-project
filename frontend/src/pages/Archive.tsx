@@ -6,8 +6,19 @@ import { Nav } from '../components/Nav'
 import { ReplayPanel } from '../components/Replay'
 import { SpecimenCanvas } from '../components/SpecimenCanvas'
 import { api, fmt } from '../lib/api'
+import { plainEvent } from '../lib/events'
+import { Term } from '../components/Term'
 import { drawSpecimen } from '../lib/canvasDraw'
 import type { ArchiveEvent, HostInfo, MetricRow, Phenotype } from '../lib/types'
+
+const METRIC_LABELS: Record<string, string> = {
+  population: 'Creatures alive', genetic_diversity: 'Genetic variety', morphological_diversity: 'Variety of looks',
+  effective_lineages: 'Families (effective number)', foraging_efficiency: 'Feeding success', mean_generation: 'Average generation',
+  g_ornament_size_mean: 'Ornament size (average)', g_body_symmetry_mean: 'Symmetry (average)', g_glow_intensity_mean: 'Glow (average)',
+  g_saturation_mean: 'Colour intensity (average)', g_pattern_complexity_mean: 'Pattern detail (average)', g_primary_hue_R: 'Agreement on main colour',
+  g_size_mean: 'Body size (average)', g_max_speed_mean: 'Top speed (average)', g_vision_range_mean: 'Sight range (average)', allocated: 'Energy given by choices',
+}
+const mlabel = (m: string) => METRIC_LABELS[m] ?? m
 
 const METRICS = ['population', 'genetic_diversity', 'morphological_diversity', 'effective_lineages', 'foraging_efficiency',
   'mean_generation', 'g_ornament_size_mean', 'g_body_symmetry_mean', 'g_glow_intensity_mean', 'g_saturation_mean',
@@ -93,37 +104,39 @@ export default function Archive() {
       <main className="mx-auto max-w-[1400px] space-y-12 px-6 py-8">
         <header className="flex flex-wrap items-end justify-between gap-6">
           <div>
-            <div className="label">Living archive</div>
-            <h1 className="display text-5xl md:text-7xl">Evolutionary record</h1>
-            <p className="mt-3 max-w-2xl text-[14px] text-dim">Every entry below is produced by a measured quantity crossing a documented threshold. Nothing is scripted or curated.</p>
+            <p className="kicker">History</p>
+            <h1 className="display mt-2 text-5xl md:text-7xl">Go back in time</h1>
+            <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-[#c9c8c2]">Every moment of each world is recorded. Scrub the timeline, look at the whole world as it was, replay it, and follow families across generations. Milestones are triggered by measured numbers, never written by hand.</p>
           </div>
-          <label><span className="label">Universe</span><br />
-            <select value={key} onChange={(e) => setKey(e.target.value)} className="mt-1">
-              {hosts.flatMap((h) => h.universes.map((u) => <option key={u.key} value={u.key}>{u.key} — {u.label}</option>))}
+          <label><span className="text-[13px] font-medium">Which world</span><br />
+            <select value={key} onChange={(e) => setKey(e.target.value)} className="mt-1.5 rounded-lg">
+              {hosts.flatMap((h) => h.universes.map((u) => <option key={u.key} value={u.key}>{h.context === 'sandbox' ? 'Public practice world' : `Research world ${u.name}: ${u.label}`}</option>))}
             </select>
           </label>
         </header>
 
         <section className="grid gap-10 lg:grid-cols-[1fr_380px]">
           <div className="space-y-6">
+            <div data-tour="timeline" className="space-y-3">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="label">Timeline</span>
-              <select value={metric} onChange={(e) => setMetric(e.target.value)}>{METRICS.map((m) => <option key={m}>{m}</option>)}</select>
-              <span className="label normal-case tracking-normal">orange rules mark archive events · click to jump to nearest checkpoint</span>
+              <span className="text-[13px] font-medium">Timeline of</span>
+              <select className="rounded-lg" value={metric} onChange={(e) => setMetric(e.target.value)}>{METRICS.map((m) => <option key={m} value={m}>{mlabel(m)}</option>)}</select>
+              <span className="label">Orange lines are milestones. Click the chart to jump to the nearest <Term k="checkpoint">save point</Term>.</span>
             </div>
             <LineChart height={200} series={[{ name: metric, color: '#F1F0EB', points: rows.map((r) => [r.tick, Number(r[metric])]) }]} markers={markers}
               cursor={checkpoints[cpIndex] ?? null}
               onScrub={(x) => { if (checkpoints.length) setCpIndex(checkpoints.reduce((b, t, i) => (Math.abs(t - x) < Math.abs(checkpoints[b] - x) ? i : b), 0)) }} />
-            <div>
+            </div>
+            <div data-tour="snapshot">
               <div className="flex flex-wrap items-center gap-4">
-                <span className="label">Historical population</span>
+                <span className="text-[13px] font-medium">The world at</span>
                 <input type="range" min={0} max={Math.max(0, checkpoints.length - 1)} value={cpIndex} onChange={(e) => setCpIndex(Number(e.target.value))} className="min-w-40 flex-1 accent-[#FF5A1F]" aria-label="Checkpoint" />
-                <span className="mono text-[12px]">t {fmt(checkpoints[cpIndex])} · {snap ? `${snap.population} organisms` : '—'}</span>
-                <button className="btn" disabled={!snap} onClick={() => setReplayAt(replayAt === null ? checkpoints[cpIndex] : null)}>
+                <span className="text-[13px]">tick <span className="mono">{fmt(checkpoints[cpIndex])}</span>{snap ? `, ${snap.population} creatures` : ''}</span>
+                <button className="btn btn-accent" disabled={!snap} onClick={() => setReplayAt(replayAt === null ? checkpoints[cpIndex] : null)}>
                   {replayAt === null ? 'Replay from here' : 'Back to snapshot'}
                 </button>
               </div>
-              <p className="label mt-1 normal-case tracking-normal">Reconstructed from saved checkpoints (deterministic restoration of the full ecosystem state). Replay re-runs the interval to the next checkpoint tick by tick.</p>
+              <p className="label mt-1">Rebuilt exactly from a <Term k="checkpoint">save point</Term>. Replay re-runs the world forward from here, tick by tick, and checks it matches what really happened (<Term k="deterministic">why that works</Term>).</p>
               <div className="mt-3">
                 {replayAt !== null && snap
                   ? <ReplayPanel key={`${key}@${replayAt}`} universe={key} tick={replayAt} width={snap.width} height={snap.height} onClose={() => setReplayAt(null)} />
@@ -131,35 +144,39 @@ export default function Archive() {
               </div>
             </div>
           </div>
-          <div>
-            <div className="label mb-3">Events</div>
+          <div data-tour="events">
+            <div className="mb-3 text-[13px] font-medium">Milestones</div>
             <ol className="max-h-[720px] space-y-0 overflow-auto border-l hairline">
-              {events.map((e, i) => (
-                <li key={i} className="relative py-2.5 pl-5">
-                  <span className="absolute -left-[3px] top-4 h-[5px] w-[5px] bg-accent" />
-                  <div className="mono text-[10px] text-dim">t {fmt(e.tick)} · {e.kind.replace(/_/g, ' ')}</div>
-                  <div className="text-[14px]">{e.title}</div>
-                  <div className="text-[12px] text-dim">{e.detail}</div>
-                </li>
-              ))}
-              {!events.length && <li className="label pl-5">No events recorded yet.</li>}
+              {events.map((e, i) => {
+                const pe = plainEvent(e)
+                return (
+                  <li key={i} className="relative py-2.5 pl-5">
+                    <span className="absolute -left-[3px] top-4 h-[5px] w-[5px] rounded-full bg-accent" />
+                    <div className="label">tick <span className="mono">{fmt(e.tick)}</span></div>
+                    <div className="text-[14px]">{pe.title}</div>
+                    <div className="text-[13px] leading-snug text-[#c9c8c2]">{pe.detail}</div>
+                    {pe.technical !== pe.detail && <div className="mt-0.5 text-[11.5px] text-dim">Measured: {pe.technical}</div>}
+                  </li>
+                )
+              })}
+              {!events.length && <li className="label pl-5">No milestones yet. They appear as the world changes.</li>}
             </ol>
           </div>
         </section>
 
-        <section className="space-y-4">
-          <div className="flex items-baseline justify-between"><h2 className="label">Lineage explorer — appearance across generations</h2><span className="label normal-case tracking-normal">deepest living descendants</span></div>
+        <section className="space-y-4" data-tour="lineage">
+          <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-[20px] font-medium">Families: how looks change over generations</h2><span className="label">Pick a creature from the longest-running families to see its ancestors</span></div>
           <div className="flex gap-px overflow-x-auto bg-line pb-px">
             {living.map((o) => (
               <button key={o.id} onClick={() => setLineageOf(o.id)} className={`shrink-0 bg-bg p-2 ${lineageOf === o.id ? 'outline outline-1 outline-accent' : ''}`}>
                 <SpecimenCanvas p={{ ...o.phenotype, id: o.id }} size={86} scale={2.2} animate={false} />
-                <div className="mono text-[10px] text-dim">G{o.generation}</div>
+                <div className="label">Gen {o.generation}</div>
               </button>
             ))}
           </div>
           {lineageOf !== null && (
             <div>
-              <div className="mb-2 flex justify-between"><span className="label">Ancestors of #{lineageOf}</span><Link className="label hover:text-ink" to={`/organism/${key}/${lineageOf}`}>Inspect →</Link></div>
+              <div className="mb-2 flex justify-between"><span className="text-[13px]">Ancestors of creature <span className="mono">#{lineageOf}</span>, oldest first</span><Link className="btn" to={`/organism/${key}/${lineageOf}`}>Full profile</Link></div>
               <AncestryStrip items={anc} universe={key} size={110} scale={2.8} />
             </div>
           )}
@@ -168,12 +185,12 @@ export default function Archive() {
         {research && (
           <section className="space-y-3">
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="label">Side-by-side — research universes</h2>
-              <select value={compareMetric} onChange={(e) => setCompareMetric(e.target.value)}>{METRICS.map((m) => <option key={m}>{m}</option>)}</select>
+              <h2 className="text-[20px] font-medium">Compare the research worlds</h2>
+              <select className="rounded-lg" value={compareMetric} onChange={(e) => setCompareMetric(e.target.value)}>{METRICS.map((m) => <option key={m} value={m}>{mlabel(m)}</option>)}</select>
               <span className="flex gap-3">{Object.keys(compare).map((n) => <span key={n} className="mono text-[11px]" style={{ color: SERIES_COLOURS[n] ?? '#ccc' }}>{n}</span>)}</span>
             </div>
             <LineChart height={220} series={Object.entries(compare).map(([n, r]) => ({ name: n, color: SERIES_COLOURS[n] ?? '#ccc', points: r.map((x) => [x.tick, Number(x[compareMetric])]) }))} />
-            <p className="label normal-case tracking-normal">Single live run per condition: descriptive only. Replicated comparisons are produced by headless experiments (see Research).</p>
+            <p className="label">One live run per world, so this shows what happened, not proof of a difference. Proper comparisons repeat each world many times (see Research).</p>
           </section>
         )}
       </main>

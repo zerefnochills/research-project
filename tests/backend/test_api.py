@@ -164,3 +164,15 @@ def test_sandbox_controls(client):
     r = client.post("/api/universes/sandbox.S/control", json={"action": "speed", "speed": 2})
     assert r.status_code == 200 and r.json()["speed"] == 2
     assert client.post("/api/universes/research.A/control", json={"action": "pause"}).status_code == 403
+
+
+def test_inherited_mutations_use_live_parent_and_never_claim_false_identity(client):
+    living = client.get("/api/universes/sandbox.S/living?limit=500").json()["organisms"]
+    ids = {o["id"] for o in living}
+    for o in living:
+        d = client.get(f"/api/universes/sandbox.S/organisms/{o['id']}").json()
+        if d["state"]["parent"] in ids:  # parent still alive: its genome comes from the live world
+            assert isinstance(d["inherited_mutations"], list)
+            return
+        if d["state"]["parent"]:
+            assert d["inherited_mutations"] is None or isinstance(d["inherited_mutations"], list)

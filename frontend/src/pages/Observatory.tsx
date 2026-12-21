@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom'
 import { Sparkline } from '../components/Chart'
 import { Nav } from '../components/Nav'
 import { SpecimenCanvas } from '../components/SpecimenCanvas'
+import { Term } from '../components/Term'
 import { WorldView } from '../components/WorldView'
 import { api, fmt } from '../lib/api'
+import { plainEvent } from '../lib/events'
 import type { WorldRenderer } from '../lib/pixiWorld'
 import type { SimStream } from '../lib/stream'
-import type { HostInfo, Phenotype } from '../lib/types'
+import type { ArchiveEvent, HostInfo, Phenotype } from '../lib/types'
 import { useUi } from '../store/ui'
 
 interface OrgDetail {
@@ -15,19 +17,56 @@ interface OrgDetail {
   phenotype: Phenotype
 }
 
-function Stat({ k, v }: { k: string; v: unknown }) {
+function Stat({ k, v, term }: { k: string; v: unknown; term?: string }) {
   return (
     <div className="flex justify-between gap-6 py-[3px]">
-      <span className="label">{k}</span>
-      <span className="mono text-[12px] text-ink">{fmt(v)}</span>
+      <span className="label">{term ? <Term k={term}>{k}</Term> : k}</span>
+      <span className="mono text-[12.5px] text-ink">{fmt(v)}</span>
     </div>
   )
 }
 
+const ago = (now: number | undefined, t: number) => {
+  if (now === undefined) return `at tick ${fmt(t)}`
+  const d = Math.max(0, now - t), s = d / 30
+  return s < 90 ? 'just now' : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`
+}
+
+/** Plain-language feed of recent milestones (archive events, measured thresholds). */
+function Feed({ universe, now }: { universe: string; now?: number }) {
+  const [events, setEvents] = useState<ArchiveEvent[]>([])
+  useEffect(() => {
+    let live = true
+    const load = () => api.get<{ events: ArchiveEvent[] }>(`/api/universes/${universe}/events?limit=5`).then((d) => live && setEvents(d.events)).catch(() => {})
+    load()
+    const iv = setInterval(load, 8000)
+    return () => { live = false; clearInterval(iv) }
+  }, [universe])
+  return (
+    <div>
+      <div className="mb-2 flex items-center justify-between"><span className="text-[13px] font-medium">What has happened</span><Link to="/archive" className="label hover:text-ink">All history</Link></div>
+      {events.length === 0 && <p className="label">No milestones yet. They appear as the world changes.</p>}
+      <ol className="space-y-2.5">
+        {events.map((e, i) => {
+          const pe = plainEvent(e)
+          return (
+            <li key={`${e.tick}-${i}`} className="border-l-2 border-accent/70 pl-3" title={pe.technical}>
+              <div className="text-[13px] leading-snug text-ink">{pe.title}</div>
+              <div className="text-[12px] leading-snug text-dim">{pe.detail} <span className="whitespace-nowrap">({ago(now, e.tick)})</span></div>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
+  )
+}
+
+const PANEL = 'rounded-xl border hairline bg-bg/85 p-4 backdrop-blur-[3px]'
+
 export default function Observatory() {
   const ui = useUi()
   const [hosts, setHosts] = useState<HostInfo[]>([])
-  const [panel, setPanel] = useState<'view' | 'stats' | null>(null)
+  const [panel, setPanel] = useState<'view' | 'stats' | 'feed' | null>(null)
   const [publicControl, setPublicControl] = useState(false)
   const [detail, setDetail] = useState<OrgDetail | null>(null)
   const [renderer, setRenderer] = useState<{ r: WorldRenderer; s: SimStream } | null>(null)
@@ -66,93 +105,125 @@ export default function Observatory() {
 
   const pheno = detail?.phenotype ?? (ui.selected !== null ? renderer?.s.appearance.get(ui.selected) : undefined)
   const series = (k: string) => ui.rows.map((r) => Number(r[k]))
+  const universes = hosts.flatMap((h) => h.universes.map((u) => ({ ...u, host: h })))
+  const current = universes.find((u) => u.key === ui.universe)
+  const energyFrac = detail?.state.alive ? detail.state.energy / detail.state.max_energy : 0
+  const show = (k: 'view' | 'stats' | 'feed') => (panel === k ? 'block' : 'hidden')
 
   return (
     <div className="relative h-full overflow-hidden">
-      <WorldView universe={ui.universe} onRenderer={(r, s) => setRenderer(r && s ? { r, s } : null)} />
+      <div className="absolute inset-0" data-tour="world">
+        <WorldView universe={ui.universe} onRenderer={(r, s) => setRenderer(r && s ? { r, s } : null)} />
+      </div>
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 [&>*]:pointer-events-auto">
         <Nav transparent />
       </div>
+      {ui.status !== 'open' && (
+        <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full border hairline bg-bg/90 px-5 py-2.5 text-[14px]">
+          {ui.status === 'connecting' ? 'Connecting to the live world…' : 'Connection lost. Reconnecting…'}
+        </div>
+      )}
 
       {/* small screens: panels are collapsed behind toggles */}
-      <div className="absolute left-3 top-14 z-10 flex gap-1 md:hidden">
-        {(['view', 'stats'] as const).map((k) => (
-          <button key={k} className={`btn !px-2 !py-1 bg-bg/80 ${panel === k ? 'btn-accent' : ''}`} aria-expanded={panel === k} onClick={() => setPanel(panel === k ? null : k)}>{k}</button>
+      <div className="absolute left-3 top-14 z-10 flex gap-1.5 md:hidden">
+        {([['view', 'World'], ['stats', 'Numbers'], ['feed', 'News']] as const).map(([k, label]) => (
+          <button key={k} className={`btn !px-3 !py-1 bg-bg/80 ${panel === k ? 'btn-accent' : ''}`} aria-expanded={panel === k} onClick={() => setPanel(panel === k ? null : k)}>{label}</button>
         ))}
       </div>
 
-      {/* universe + overlays */}
-      <div className={`${panel === 'view' ? 'block' : 'hidden'} absolute inset-x-3 top-24 z-10 space-y-3 md:inset-x-auto md:right-5 md:top-16 md:block md:w-56 border hairline bg-bg/80 p-3 backdrop-blur-[2px]`}>
+      {/* what is happening */}
+      <div className={`${show('feed')} absolute inset-x-3 top-24 z-10 md:inset-x-auto md:left-5 md:top-16 md:block md:w-72 ${PANEL}`} data-tour="feed">
+        <Feed universe={ui.universe} now={last?.tick} />
+      </div>
+
+      {/* world choice, overlays, legend */}
+      <div className={`${show('view')} absolute inset-x-3 top-24 z-10 space-y-4 md:inset-x-auto md:right-5 md:top-16 md:block md:w-64 ${PANEL}`} data-tour="view-panel">
         <label className="block">
-          <span className="label">Universe</span>
-          <select className="mt-1 w-full" value={ui.universe} onChange={(e) => ui.setUniverse(e.target.value)}>
-            {hosts.flatMap((h) => h.universes.map((u) => (
-              <option key={u.key} value={u.key}>{h.context === 'sandbox' ? 'Sandbox' : `${h.name} · ${u.name}`} — {u.label}</option>
-            )))}
+          <span className="text-[13px] font-medium">Which world</span>
+          <select className="mt-1.5 w-full rounded-lg" value={ui.universe} onChange={(e) => ui.setUniverse(e.target.value)}>
+            {universes.map((u) => (
+              <option key={u.key} value={u.key}>{u.host.context === 'sandbox' ? 'Public practice world' : `Research world ${u.name}: ${u.label}`}</option>
+            ))}
           </select>
+          {current && current.host.context !== 'sandbox' && <span className="label mt-1 block">Part of the experiment. Time controls are off here.</span>}
         </label>
         <div>
-          <span className="label">Overlays</span>
-          <div className="mt-1 flex flex-wrap gap-1">
-            {(['food', 'vision', 'trail', 'lineage'] as const).map((k) => (
-              <button key={k} className={`btn !px-2 !py-1 ${ui.overlays[k] ? 'btn-accent' : ''}`} onClick={() => ui.toggle(k)} aria-pressed={ui.overlays[k]}>{k}</button>
+          <span className="text-[13px] font-medium">Show on the map</span>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {([['food', 'Food'], ['vision', 'What they see'], ['trail', 'Paths'], ['lineage', 'Families']] as const).map(([k, label]) => (
+              <button key={k} className={`btn !px-3 !py-1 ${ui.overlays[k] ? 'btn-accent' : ''}`} onClick={() => ui.toggle(k)} aria-pressed={ui.overlays[k]}>{label}</button>
             ))}
           </div>
         </div>
-        <p className="label normal-case tracking-normal leading-relaxed">Drag to pan · wheel or pinch to zoom · click an organism · F follows · Esc clears</p>
+        <details className="group">
+          <summary className="cursor-pointer list-none text-[13px] font-medium [&::-webkit-details-marker]:hidden">What am I looking at? <span className="text-dim group-open:hidden">Show</span></summary>
+          <ul className="mt-2 space-y-1.5 text-[12.5px] leading-snug text-[#c9c8c2]">
+            <li><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#e0699b] align-middle" />Coloured shapes are creatures. Zoom in to see their full form.</li>
+            <li><span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-[#b8a27a] align-middle" />Pale specks are food. It regrows in rich patches.</li>
+            <li>A glow means the creature carries luminous <Term k="ornament">ornaments</Term>.</li>
+            <li>“Families” colours creatures by the founder they descend from.</li>
+          </ul>
+          <p className="label mt-2">Drag to move, scroll or pinch to zoom, click a creature to follow it.</p>
+        </details>
       </div>
 
       {/* population statistics */}
-      <div className={`${panel === 'stats' ? 'block' : 'hidden'} absolute left-3 top-24 z-10 w-64 border md:bottom-5 md:left-5 md:top-auto md:block hairline bg-bg/80 p-3 backdrop-blur-[2px]`} data-testid="stats">
+      <div className={`${show('stats')} absolute inset-x-3 top-24 z-10 md:inset-x-auto md:bottom-5 md:left-5 md:top-auto md:block md:w-72 ${PANEL}`} data-testid="stats" data-tour="stats">
         <div className="mb-2 flex items-center justify-between">
-          <span className="label">Population</span>
-          <span className={`label ${ui.status === 'open' ? 'text-accent' : ''}`}>{ui.status === 'open' ? '● live' : ui.status}</span>
+          <span className="text-[13px] font-medium">This world right now</span>
+          <span className={`label ${ui.status === 'open' ? '!text-accent' : ''}`}>{ui.status === 'open' ? '● live' : ui.status}</span>
         </div>
-        <Stat k="Tick" v={last?.tick} />
-        <Stat k="Organisms" v={last?.population} />
-        <Sparkline values={series('population')} width={232} color="#FF5A1F" />
-        <Stat k="Food items" v={last?.food_count} />
-        <Stat k="Births / deaths" v={last ? `${last.births} / ${last.deaths}` : null} />
-        <Stat k="Max generation" v={last?.max_generation} />
-        <Stat k="Founder lineages" v={last?.founder_lineages} />
-        <Stat k="Genetic diversity" v={last?.genetic_diversity} />
-        <Sparkline values={series('genetic_diversity')} width={232} />
-        <Stat k="Foraging efficiency" v={last?.foraging_efficiency} />
+        <Stat k="Creatures alive" v={last?.population} term="organism" />
+        <Sparkline values={series('population')} width={252} color="#FF5A1F" />
+        <Stat k="Born / died just now" v={last ? `${last.births} / ${last.deaths}` : null} term="reproduction" />
+        <Stat k="Food on the map" v={last?.food_count} term="food" />
+        <Stat k="Longest family line" v={last?.max_generation !== undefined ? `${last.max_generation} generations` : null} term="generation" />
+        <Stat k="Family lines left" v={last?.founder_lineages} term="founder lineages" />
+        <Stat k="Genetic variety" v={last?.genetic_diversity} term="genetic diversity" />
+        <Sparkline values={series('genetic_diversity')} width={252} />
+        <Stat k="Feeding success" v={last?.foraging_efficiency} term="foraging efficiency" />
+        <div className="label mt-1">Time: tick <span className="mono">{fmt(last?.tick)}</span> (<Term k="tick">what is a tick?</Term>)</div>
       </div>
 
       {/* time controls (local sandbox only) */}
       {isSandbox && publicControl && (
-        <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 border hairline bg-bg/80 p-1.5 md:bottom-5">
-          <button className="btn !py-1" onClick={() => control(ui.running ? 'pause' : 'resume')}>{ui.running ? 'Pause' : 'Resume'}</button>
+        <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full border hairline bg-bg/85 p-1.5 md:bottom-5" data-tour="time" role="group" aria-label="Time controls">
+          <button className="btn !py-1" onClick={() => control(ui.running ? 'pause' : 'resume')}>{ui.running ? 'Pause' : 'Play'}</button>
           {[0.5, 1, 2, 4, 8].map((s) => (
-            <button key={s} className={`btn !py-1 ${ui.speed === s ? 'btn-accent' : ''}`} onClick={() => control('speed', s)}>{s}×</button>
+            <button key={s} className={`btn !px-3 !py-1 ${ui.speed === s ? 'btn-accent' : ''}`} onClick={() => control('speed', s)} aria-label={`Speed ${s} times`}>{s}×</button>
           ))}
         </div>
       )}
 
       {/* selected organism */}
       {ui.selected !== null && (
-        <aside className="absolute inset-x-3 bottom-16 z-10 max-h-[70%] overflow-auto border hairline bg-bg/90 p-4 md:inset-x-auto md:bottom-5 md:right-5 md:max-h-none md:w-72" data-testid="selected-panel">
+        <aside className="absolute inset-x-3 bottom-16 z-10 max-h-[70%] overflow-auto rounded-xl border hairline bg-bg/92 p-5 md:inset-x-auto md:bottom-5 md:right-5 md:max-h-none md:w-80" data-testid="selected-panel">
           <div className="flex items-start justify-between">
             <div>
-              <div className="label">Organism</div>
-              <div className="mono text-lg">#{ui.selected}</div>
+              <div className="label">You are watching</div>
+              <div className="text-[20px] font-medium">Creature <span className="mono">#{ui.selected}</span></div>
             </div>
-            <button className="label hover:text-ink" onClick={() => ui.setSelected(null)} aria-label="Close">close ✕</button>
+            <button className="btn !px-3 !py-1" onClick={() => ui.setSelected(null)} aria-label="Stop watching this creature">Close</button>
           </div>
           {pheno && <div className="my-2 flex justify-center"><SpecimenCanvas p={pheno} size={180} /></div>}
           {detail && (
             <>
-              <Stat k="Generation" v={detail.state.generation} />
-              <Stat k="Age (ticks)" v={detail.state.age} />
-              <Stat k="Energy" v={detail.state.alive ? `${detail.state.energy.toFixed(1)} / ${detail.state.max_energy.toFixed(0)}` : 'deceased'} />
-              <Stat k="Offspring" v={detail.state.offspring} />
-              <Stat k="Parent" v={detail.state.parent || 'founder'} />
+              {detail.state.alive ? (
+                <div className="mb-3">
+                  <div className="flex justify-between text-[12.5px]"><Term k="energy">Energy</Term><span className="mono">{Math.round(energyFrac * 100)}%</span></div>
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-accent transition-[width] duration-700" style={{ width: `${Math.max(2, energyFrac * 100)}%` }} /></div>
+                  <div className="label mt-1">{energyFrac < 0.2 ? 'Running low: it needs to find food soon.' : energyFrac > 0.75 ? 'Well fed.' : 'Doing fine.'}</div>
+                </div>
+              ) : <p className="mb-3 text-[13px] text-accent">This creature has died.</p>}
+              <Stat k="Generation" v={detail.state.generation} term="generation" />
+              <Stat k="Age" v={`${fmt(detail.state.age)} ticks`} term="tick" />
+              <Stat k="Offspring so far" v={detail.state.offspring} />
+              <Stat k="Parent" v={detail.state.parent ? `#${detail.state.parent}` : 'an original founder'} />
             </>
           )}
-          <div className="mt-3 flex gap-2">
-            <button className={`btn flex-1 ${ui.follow ? 'btn-accent' : ''}`} onClick={() => ui.setFollow(!ui.follow)}>{ui.follow ? 'Following' : 'Follow'}</button>
-            <Link className="btn flex-1 text-center" to={`/organism/${ui.universe}/${ui.selected}`}>Inspect →</Link>
+          <div className="mt-4 flex gap-2">
+            <button className={`btn flex-1 ${ui.follow ? 'btn-accent' : ''}`} onClick={() => ui.setFollow(!ui.follow)}>{ui.follow ? 'Following' : 'Follow with camera'}</button>
+            <Link className="btn flex-1 text-center" to={`/organism/${ui.universe}/${ui.selected}`}>Full profile</Link>
           </div>
         </aside>
       )}

@@ -1,5 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { HelpPanel } from './components/HelpPanel'
+import { TourHost } from './components/Tour'
 import { Landing } from './pages/Landing'
 
 const Observatory = lazy(() => import('./pages/Observatory'))
@@ -26,6 +28,8 @@ export function App() {
           {Gallery && <Route path="/gallery" element={<Gallery />} />}
         </Routes>
       </Suspense>
+      <HelpPanel />
+      <TourHost />
     </BrowserRouter>
   )
 }

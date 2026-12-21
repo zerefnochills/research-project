@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.3.0 — 2026-12-21
+
+Engine unchanged; checkpoint schema 1.
+
+### Added
+- Landing page rebuilt as a story: hero with live counts, five scroll-driven “how it works” steps
+  illustrated with real creatures from the public world, a practice pick (records nothing), the
+  experiment explained with live creatures from worlds A, B and C, destinations, and an FAQ.
+- Guided tours for every public page (`src/lib/tours.ts`), offered on first visit, restartable
+  from Help.
+- Help drawer on every page: tour, how-it-works link, motion toggle, searchable glossary.
+- Glossary of 25 terms and `<Term>` tooltips wherever a technical word appears.
+- Observatory: “What has happened” feed of milestones in plain words, friendlier statistics, map
+  legend, creature card with an energy bar, connection status.
+- Chamber: three-step explanation, separate practice and research choices, “Energy given”
+  confirmation, a strip of your picks, clearer mode badge.
+- History, Research and creature profile pages rewritten in plain language; milestones translated
+  by `plainEvent` with the measured text kept underneath.
+
+### Changed
+- Navigation: Watch live, Choose, History, Research, Help. Labels are sentence case in Geist;
+  buttons are pill-shaped.
+
+### Fixed
+- Organism inspection could report “no mutations” when the parent was still alive and its record
+  was not yet saved. The live parent genome is now used, and the API returns `null` (never `[]`)
+  when the parent genome is unavailable.
+
+### Verified
+- pytest 38 passed; Vitest 13; Playwright 11 (new: tour, glossary tooltip, landing story).
+
 ## 0.2.0 — 2026-12-21
 
 Checkpoint schema unchanged (1); engine and step order unchanged.

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { brand, projectLabel } from '../brand'
+import { brand } from '../brand'
 import { Nav } from '../components/Nav'
 import { SpecimenCanvas } from '../components/SpecimenCanvas'
+import { Term } from '../components/Term'
 import { api, ApiError } from '../lib/api'
 import { buildSpecimen } from '../lib/specimen'
 import type { Phenotype } from '../lib/types'
+import { useHelp } from '../store/help'
 
 const FRAME = 300
 
@@ -35,36 +37,56 @@ function Consent({ onStart }: { onStart: (s: Session) => void }) {
       onStart(s)
     } catch (e) { setError((e as Error).message) }
   }
+  const STEPS = [
+    ['Look', 'Four living creatures appear, side by side, at the same scale and in random order.'],
+    ['Choose', <>Pick the one you find most beautiful, or skip. That is the only question: <em>{brand.selectionQuestion}</em></>],
+    ['It gets energy', <>Your pick receives a fixed gift of <Term k="energy">energy</Term> in its world. It may live longer and have more offspring. Its genes are not changed.</>],
+  ] as const
   return (
-    <div className="mx-auto grid max-w-6xl gap-16 px-8 py-16 md:grid-cols-[1.1fr_1fr]">
-      <div>
-        <div className="label mb-5 text-accent">{projectLabel} · Selection chamber</div>
-        <h1 className="display text-7xl">Participation</h1>
-        <div className="prose-emb mt-10">
-          <p>You will be shown four living organisms from the experimental ecosystem, all at the same magnification, against the same background, for the same observation time, in a random order. You will be asked one question: <em>{brand.selectionQuestion}</em></p>
-          <p>The organism you choose receives a fixed amount of energy inside the simulation. That energy may help it survive and reproduce; it does not change its genome and does not guarantee reproduction. You may skip any trial.</p>
-          <p>You will never see an organism's health, rarity, popularity or previous votes, so that your choice reflects only its appearance.</p>
+    <div className="mx-auto max-w-6xl px-6 py-12 md:px-8 md:py-16">
+      <p className="kicker">Choose</p>
+      <h1 className="display mt-3 text-[clamp(52px,7vw,96px)]">Which one is most beautiful?</h1>
+      <p className="mt-5 max-w-[40rem] text-[17px] leading-relaxed text-[#c9c8c2]">
+        Help decide which creatures thrive. Each choice takes a few seconds, and you can stop whenever you like. You will never see a creature’s health, age or popularity, so your choice is about looks alone.
+      </p>
+      <ol className="mt-10 grid gap-px overflow-hidden rounded-2xl border hairline bg-line md:grid-cols-3">
+        {STEPS.map(([t, body], i) => (
+          <li key={t} className="bg-bg p-6">
+            <span className="display text-[40px] text-accent">{i + 1}</span>
+            <h2 className="mt-1 text-[18px] font-medium">{t}</h2>
+            <p className="mt-1.5 text-[14.5px] leading-relaxed text-[#c9c8c2]">{body}</p>
+          </li>
+        ))}
+      </ol>
+
+      <div className="mt-10 grid gap-5 md:grid-cols-2" data-tour="consent">
+        <div className="flex flex-col rounded-2xl border hairline p-6">
+          <h2 className="text-[20px] font-medium">Practice</h2>
+          <p className="mt-2 flex-1 text-[14.5px] leading-relaxed text-[#c9c8c2]">Choose in the public practice world. Your picks give energy to creatures there, but they are never counted as research. A good way to get a feel for it.</p>
+          <button className="btn mt-5 self-start !px-5 !py-2.5" onClick={() => start(false)}>Start practising</button>
+        </div>
+        <div className="flex flex-col rounded-2xl border border-accent/60 p-6">
+          <h2 className="text-[20px] font-medium">Take part in the research</h2>
+          <p className="mt-2 text-[14.5px] leading-relaxed text-[#c9c8c2]">Your picks give energy to creatures in the experiment’s research world and are recorded anonymously, so they shape a real population.</p>
+          <label className="mt-4 flex flex-1 items-start gap-3 text-[14px] leading-relaxed">
+            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 h-4 w-4 accent-[#FF5A1F]" />
+            <span>I have read what is recorded (below) and choose to take part. I understand my choices will influence a real experimental population.</span>
+          </label>
+          <button className="btn btn-solid mt-5 self-start !px-5 !py-2.5" disabled={!agree} onClick={() => start(true)}>Start choosing</button>
         </div>
       </div>
-      <div className="border-l hairline pl-10">
-        <h3 className="label">What is recorded</h3>
-        <ul className="prose-emb mt-3 list-none space-y-1 text-[14px]">
-          <li>— a random anonymous session identifier (no name, account, email, camera or location)</li>
-          <li>— which candidates were shown, their order, and their genomes at that moment</li>
-          <li>— your choice (or skip) and how long it took</li>
-          <li>— a random group number (1–4) used to compare groups of anonymous participants</li>
+      {error && <p className="mt-4 text-[14px] text-accent">Could not start: {error}. Check your connection and try again.</p>}
+
+      <section className="mt-10 rounded-2xl bg-surface p-6" data-tour="recorded">
+        <h2 className="text-[16px] font-medium">What is recorded</h2>
+        <ul className="mt-3 grid gap-x-10 gap-y-2 text-[14px] leading-relaxed text-[#c9c8c2] md:grid-cols-2">
+          <li>A random anonymous session ID. No name, account, email, camera or location.</li>
+          <li>Which creatures you were shown, in what order, and their genomes at that moment.</li>
+          <li>Your choice or skip, and how long it took.</li>
+          <li>A random group number (1 to 4) used to compare groups of anonymous participants.</li>
         </ul>
-        <p className="mt-4 text-[13px] text-dim">Your network address is used only transiently for rate limiting and is not stored. Research choices may be published in aggregate, anonymised form. You can withdraw from research mode at any time on the next screen; choices already made remain in the record because they have already affected the population.</p>
-        <label className="mt-8 flex items-start gap-3 text-[14px]">
-          <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1" />
-          <span>I have read this information and choose to take part in the research study. I understand my choices will influence a real experimental population.</span>
-        </label>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <button className="btn btn-accent" disabled={!agree} onClick={() => start(true)}>Participate in research</button>
-          <button className="btn" onClick={() => start(false)}>Sandbox only (not research)</button>
-        </div>
-        {error && <p className="mt-4 text-[13px] text-accent">{error}</p>}
-      </div>
+        <p className="mt-4 text-[13px] leading-relaxed text-dim">Your network address is used only briefly to prevent abuse and is not stored. Research choices may be published in anonymised, combined form. You can withdraw from research at any time on the next screen; choices already made stay in the record because they have already affected the population.</p>
+      </section>
     </div>
   )
 }
@@ -77,6 +99,9 @@ export default function Chamber() {
   const [chosen, setChosen] = useState<number | null>(null)
   const [message, setMessage] = useState('')
   const [count, setCount] = useState(0)
+  const [skips, setSkips] = useState(0)
+  const [picks, setPicks] = useState<Phenotype[]>([])
+  const setPageState = useHelp((st) => st.setPageState)
   const shownAt = useRef(0)
   const scale = trial ? trialScale(trial.candidates) : 4
 
@@ -93,6 +118,7 @@ export default function Chamber() {
   }, [])
 
   useEffect(() => { if (session) next(session) }, [session, next])
+  useEffect(() => { setPageState(session ? '#trial' : ''); return () => setPageState('') }, [session, setPageState])
 
   useEffect(() => {
     if (!trial) return
@@ -114,8 +140,10 @@ export default function Chamber() {
       await api.post(`/api/participation/trials/${trial.trial_id}/decision`, { slot, decision_ms: Math.round(performance.now() - shownAt.current) },
         { Authorization: `Bearer ${session.token}` })
       setCount((c) => c + 1)
+      if (slot === null) setSkips((k) => k + 1)
+      else setPicks((ps) => [trial.candidates[slot].phenotype, ...ps].slice(0, 24))
     } catch (e) { setMessage((e as Error).message) }
-    setTimeout(() => next(session), 900)
+    setTimeout(() => next(session), slot === null ? 700 : 1600)
   }, [trial, session, ready, chosen, next])
 
   useEffect(() => {
@@ -139,34 +167,53 @@ export default function Chamber() {
     <div className="flex min-h-full flex-col">
       <Nav />
       {!session ? <Consent onStart={setSession} /> : (
-        <main className="flex flex-1 flex-col items-center justify-center px-6 py-10">
-          <div className="label mb-2">{session.context === 'research' ? 'Research trial' : 'Sandbox trial — not recorded as research'}</div>
-          <h1 className="display mb-10 text-center text-5xl">{brand.selectionQuestion}</h1>
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4" data-testid="candidates">
+        <main className="flex flex-1 flex-col items-center px-4 py-8 md:px-6 md:py-10">
+          <div className={`mb-3 rounded-full border px-3 py-1 text-[12.5px] ${session.context === 'research' ? 'border-accent/60 text-accent' : 'hairline text-dim'}`}>
+            {session.context === 'research' ? 'Research mode: your picks count' : 'Practice mode: not counted as research'}
+          </div>
+          <h1 className="display mb-8 text-center text-[clamp(36px,4.5vw,60px)]">{brand.selectionQuestion}</h1>
+          <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4" data-testid="candidates" data-tour="candidates">
             {[0, 1, 2, 3].map((i) => {
               const c = trial?.candidates[i]
               const isChosen = chosen === i
               return (
                 <button key={`${trial?.trial_id}-${i}`} disabled={!c || !ready || chosen !== null} onClick={() => decide(i)}
-                  className={`relative border transition-[border-color,opacity] duration-500 ${isChosen ? 'border-accent' : 'hairline'} ${chosen !== null && !isChosen ? 'opacity-30' : ''} ${ready && chosen === null ? 'hover:border-[#5a5a56] cursor-pointer' : ''}`}
-                  style={{ width: FRAME, height: FRAME, background: '#0c0c0c' }} aria-label={`Organism ${i + 1}`}>
-                  {c && <SpecimenCanvas p={c.phenotype} size={FRAME - 2} scale={scale} label={`Candidate ${i + 1}`} />}
-                  <span className="label absolute left-2 top-2">{i + 1}</span>
+                  className={`relative overflow-hidden rounded-2xl border transition-[border-color,opacity,transform] duration-500 ${isChosen ? 'scale-[1.03] border-accent' : 'hairline'} ${chosen !== null && !isChosen ? 'opacity-25' : ''} ${ready && chosen === null ? 'cursor-pointer hover:border-[#6a6a66]' : ''}`}
+                  style={{ width: `min(${FRAME}px, 44vw)`, aspectRatio: '1', background: '#0c0c0c' }} aria-label={`Organism ${i + 1}`}>
+                  {c && <SpecimenCanvas p={c.phenotype} size={FRAME - 2} scale={scale} label={`Candidate ${i + 1}`} className="!h-full !w-full" />}
+                  <span className="absolute left-3 top-2.5 text-[13px] text-dim">{i + 1}</span>
+                  {isChosen && <span className="absolute inset-x-0 bottom-0 bg-accent py-1.5 text-center text-[13px] font-medium text-bg">Energy given</span>}
                 </button>
               )
             })}
           </div>
-          <div className="mt-8 h-px w-[min(1240px,90vw)] bg-line">
-            <div className="h-px bg-accent transition-none" style={{ width: `${progress * 100}%` }} />
+          <div className="mt-7 h-1 w-[min(1240px,92vw)] overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-label="Viewing time">
+            <div className="h-full rounded-full bg-accent transition-none" style={{ width: `${progress * 100}%` }} />
           </div>
-          <div className="mt-6 flex items-center gap-6">
-            <span className="label">{ready ? 'Choose one, or skip' : 'Observe'}</span>
-            <button className="btn" disabled={!ready || chosen !== null} onClick={() => decide(null)}>Skip</button>
-            <span className="label">Completed this session: {count}</span>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+            <span className="text-[15px]" aria-live="polite">
+              {chosen !== null ? (chosen >= 0 ? 'Thank you. Loading four more…' : 'Skipped. Loading four more…') : ready ? 'Now pick one, or skip' : 'Take a good look first…'}
+            </span>
+            <button className="btn" disabled={!ready || chosen !== null} onClick={() => decide(null)} data-tour="skip">Skip these four</button>
+            <span className="label">Keys 1 to 4 choose, S skips</span>
           </div>
-          {message && <p className="mt-6 text-[13px] text-accent">{message} <button className="underline" onClick={() => session && next(session)}>Retry</button></p>}
-          <div className="mt-12 flex gap-6">
+          {message && <p className="mt-6 text-[14px] text-accent">That did not go through: {message}. <button className="underline" onClick={() => session && next(session)}>Try again</button></p>}
+
+          <section className="mt-12 w-[min(1240px,92vw)] border-t hairline pt-6" data-tour="picks">
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <h2 className="text-[16px] font-medium">Your picks this session</h2>
+              <span className="label" data-testid="session-count">Completed this session: {count}{skips ? ` (${skips} skipped)` : ''}</span>
+            </div>
+            {picks.length === 0 ? <p className="label mt-3">The creatures you choose will gather here.</p> : (
+              <div className="mt-3 flex gap-2 overflow-x-auto pb-2">
+                {picks.map((p, k) => <div key={k} className="shrink-0 rounded-xl border hairline bg-[#0c0c0c]"><SpecimenCanvas p={p} size={84} animate={false} /></div>)}
+              </div>
+            )}
+          </section>
+
+          <div className="mt-10 flex flex-wrap justify-center gap-6">
             {session.context === 'research' && <button className="label hover:text-ink" onClick={withdraw}>Withdraw from research</button>}
+            {session.context === 'sandbox' && <button className="label hover:text-ink" onClick={withdraw}>Switch to research mode</button>}
             <Link to="/research" className="label hover:text-ink">How this experiment works</Link>
           </div>
         </main>

@@ -16,7 +16,8 @@ publication at once. The simulation dominates; interface chrome stays thin.
 
 Typography: display — *DAMN Regular* when a licensed file is supplied (place
 `frontend/public/fonts/DAMN-Regular.woff2`, uncomment the `@font-face` in `src/styles.css`),
-otherwise **Barlow Condensed Light** (OFL). Body — **Geist** (OFL). Data — **Geist Mono**.
+otherwise **Barlow Condensed Light** (OFL). Body and labels — **Geist** (OFL), sentence case.
+Numbers — **Geist Mono** (tabular), and only for numbers.
 Fonts are bundled via Fontsource; no external font requests.
 
 Logo: the official EMBER mark, supplied by EMBER (`brand/ember-logo-source.png`, unmodified).
@@ -27,8 +28,37 @@ the dark surfaces; `favicon.png`/`apple-touch-icon.png` place it on a #090909 ti
 Never redraw, recolour with the accent, or animate the mark. A vector (SVG) master from EMBER
 would be preferable to the raster source.
 
-Rules: no cards-for-everything, no gradients beyond the landing vignette, no glassmorphism, square
-corners, hairline rules instead of boxes, uppercase mono labels for metadata, generous space.
+Rules: no cards-for-everything, no gradients beyond the landing vignette, no glassmorphism,
+hairline rules, generous space. Interactive controls are pill-shaped; floating panels and grouped
+content use a 12–16 px radius; charts and the world view stay square. Labels are sentence case in
+the body face (12.5 px+), never tracked-out capitals.
+
+## Writing for everyone
+
+The audience is the general public, not only researchers.
+
+- Name things by what a visitor understands: “creatures”, “Watch live”, “History”, “Family lines
+  left”, “Genetic variety”. Technical names stay available (tooltips, “Measured:” lines, Research).
+- Every technical word on screen is wrapped in `<Term k="…">` and defined in `src/lib/glossary.ts`.
+  Definitions must stay true to SIMULATION.md / GENETICS.md. The Help panel lists them all.
+- Archive milestones are rewritten by `src/lib/events.ts::plainEvent`; the original measured text
+  is shown underneath on the History page and as a tooltip in the Observatory feed.
+- Never describe behaviour as intention or feeling (“it wants”, “it is happy”). Energy states are
+  described as numbers or as “running low / well fed”.
+- Buttons say what happens (“Start practising”, “Replay from here”). Empty states say what will
+  appear and how.
+
+## Guidance: tours and help
+
+- `Help` (every page, top right) opens a drawer: tour of this page, how-it-works, motion toggle,
+  searchable glossary.
+- Tours are defined in `src/lib/tours.ts`; steps point at `data-tour="…"` attributes. On a first
+  visit to a page a small prompt offers the tour (never forced); seen tours are remembered in
+  localStorage. Esc closes, arrow keys step. A step whose target is hidden (e.g. on a phone) is
+  shown centred.
+- The landing page tells the story in five scroll-driven steps, each illustrated with real data
+  fetched from the public world (a living creature, a complete energy history, a real parent and
+  child with their actual mutations, one family line, and a practice pick that records nothing).
 
 ## Organism visual language
 
@@ -54,8 +84,9 @@ Principles:
 
 ## Pages
 
-01 Landing (live ambient sandbox behind the title) · 02 Observatory · 03 Selection Chamber ·
-04 Organism Inspector · 05 Archive · 06 Research · 07 Lab (admin). A development-only specimen
+Landing (live world behind the title, five-step explainer, the experiment, where to go, FAQ) ·
+Watch live (Observatory) · Choose (Selection Chamber) · Creature profile (Inspector) ·
+History (Archive) · Research · Lab (admin, not linked). A development-only specimen
 grid lives at `/gallery`; it is excluded from production builds.
 
 Inspector family tree: one row per organism, lifespan drawn as a horizontal line in the organism's
