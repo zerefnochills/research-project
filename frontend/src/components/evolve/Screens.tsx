@@ -50,7 +50,7 @@ export function MutationChoice({ g, offers, gen, onPick }: { g: Genome; offers: 
 }
 
 // ------------------------------------------------------------------ intro
-export function Intro({ onBegin, onContinue, onLoad, hasAutosave, error }: { onBegin: (seed?: number) => void; onContinue: () => void; onLoad: (f: File) => void; hasAutosave: boolean; error: string | null }) {
+export function Intro({ onBegin, onBeginPlanet, onContinue, onLoad, hasAutosave, error }: { onBegin: (seed?: number) => void; onBeginPlanet: () => void; onContinue: () => void; onLoad: (f: File) => void; hasAutosave: boolean; error: string | null }) {
   const file = useRef<HTMLInputElement>(null)
   const seed = useRef<HTMLInputElement>(null)
   return (
@@ -91,7 +91,9 @@ export function Intro({ onBegin, onContinue, onLoad, hasAutosave, error }: { onB
           <li key={st.id} className={`border-2 p-4 ${st.ready ? 'border-ink bg-surface' : 'border-line text-dim'}`}>
             <div className="text-[14px] font-bold">{st.title}</div>
             <p className="mt-1 text-[13px]">{st.blurb}</p>
-            {!st.ready && <p className="mt-1 text-[12px]">Coming later. Stage 1 saves carry your lineage forward.</p>}
+            {!st.ready && <p className="mt-1 text-[12px]">Coming later. Earlier stages save a legacy that will carry your lineage forward.</p>}
+            {st.id === 'cell' && <p className="mt-1 text-[12px] text-dim">Become multicellular to unlock Stage 2 with your own lineage.</p>}
+            {st.id === 'planet' && <button className="btn mt-2" onClick={onBeginPlanet} data-testid="begin-planet">Begin Stage 2 with a simple ancestor</button>}
           </li>
         ))}
       </ol>

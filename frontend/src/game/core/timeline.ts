@@ -56,6 +56,17 @@ export class Timelines {
     this.current = id
     this.fork = null
   }
+  /** start a new timeline from the current one, at `tick`, holding `data` (used for parallel worlds) */
+  forkWith(name: string, tick: number, data: string, head: Head): string {
+    this.resume()
+    const from = this.branch
+    const id = LETTERS[this.branches.length % 26] + (this.branches.length >= 26 ? String(Math.floor(this.branches.length / 26)) : '')
+    const keep = from.snapshots.filter((x) => x.tick <= tick).map((x) => ({ ...x }))
+    keep.push({ tick, label: name, data })
+    this.branches.push({ id, name: `Timeline ${id}`, parent: from.id, forkTick: tick, snapshots: keep, head })
+    this.current = id
+    return id
+  }
   get pendingFork() { return this.fork !== null }
   cancelFork() { this.fork = null }
   /** jump to the latest moment of another timeline */

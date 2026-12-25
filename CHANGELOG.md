@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.0 — 2026-12-25
+
+### Added
+- **Evolve Stage 2: a living planet.** Species spread over a drifting, climate-driven pixel planet
+  from 540 million years ago into a hypothetical future: food webs, competition, predation,
+  dispersal, speciation by isolation, adaptation choices for your lineage (with prerequisites up to
+  sapience), planet tools that cost influence, random catastrophes and mass extinctions, an
+  interface that unlocks with your lineage's abilities, parallel worlds, a hypothetical future
+  glimpse, a first-person senses view, anatomy and ancestry per species, climate records, rewind and
+  alternate timelines, saves, recap and a Stage 3 legacy. Reached from Stage 1 once your lineage is
+  multicellular, or started fresh. See GAME.md.
+- Timelines can fork with a given state (used to keep a parallel world).
+
 ## 0.5.0 — 2026-12-25
 
 Research engine unchanged (checkpoint schema 2).

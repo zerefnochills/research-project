@@ -57,6 +57,12 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'evolve-panels', title: 'Your DNA and family', body: 'See every gene, your line of ancestors, the tree of life and the timeline. In the timeline you can rewind and branch into alternate timelines.' },
     { target: 'evolve-time', title: 'Time', body: 'Pause, speed up, zoom and save. Your senses start dim and grey; evolve eyes and nerves and this screen grows with you.' },
   ],
+  '/evolve#planet': [
+    { target: 'planet-time', title: 'Deep time', body: 'Each second, a million years pass. Pause, speed up, split the planet into parallel worlds, or (with a large brain) glimpse a possible future.' },
+    { target: 'planet-map', title: 'The planet', body: 'Continents drift and climates change. Land is bare rock until plants reach it. Orange dots show where your lineage lives; click anywhere to see who lives there.' },
+    { target: 'planet-tools', title: 'Shape the planet', body: 'Spend influence to warm or cool the world, move the seas, speed up drift, add oxygen, or even call an asteroid. Every change has knock-on effects.' },
+    { target: 'planet-panels', title: 'Life', body: 'The tree of life, each species in detail (anatomy, how it evolved, and its world through its own senses), climate records and the timeline with rewind.' },
+  ],
   '/organism': [
     { title: 'One creature', body: 'Everything known about one creature: how it looks, what it inherited, how its energy changed and who its family is.' },
     { target: 'specimen', title: 'Its appearance', body: 'Drawn directly from its genome. The same genes always produce the same look.' },

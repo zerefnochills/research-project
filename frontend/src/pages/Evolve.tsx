@@ -16,6 +16,9 @@ import {
 } from '../game/stage1/world'
 import { useHelp } from '../store/help'
 import { useUi } from '../store/ui'
+import PlanetGame, { type PlanetStart } from './EvolvePlanet'
+import { createPlanet } from '../game/stage2/world'
+import type { S2 } from '../game/stage2/world'
 
 type Tab = 'dna' | 'family' | 'timeline' | 'guide'
 interface Toast { id: number; title: string; text: string; science?: string; tone: 'milestone' | 'unlock' | 'disaster' }
@@ -28,7 +31,8 @@ const head = (s: S1) => ({ tick: s.tick, summary: `Generation ${s.player.gen} ·
 export default function Evolve() {
   const reduceMotion = useUi((u) => u.reduceMotion)
   const setPageState = useHelp((h) => h.setPageState)
-  const [phase, setPhase] = useState<'intro' | 'play' | 'recap'>('intro')
+  const [phase, setPhase] = useState<'intro' | 'play' | 'recap' | 'planet'>('intro')
+  const [planet, setPlanet] = useState<PlanetStart | null>(null)
   const game = useRef<{ s: S1; tl: Timelines } | null>(null)
   const [, setV] = useState(0)
   const bump = useCallback(() => setV((v) => v + 1), [])
@@ -56,7 +60,7 @@ export default function Evolve() {
   const toastId = useRef(0)
   const hasAutosave = typeof localStorage !== 'undefined' && !!localStorage.getItem(AUTOSAVE_KEY)
 
-  useEffect(() => { setPageState(phase === 'play' ? '#play' : ''); return () => setPageState('') }, [phase, setPageState])
+  useEffect(() => { setPageState(phase === 'play' ? '#play' : phase === 'planet' ? '#planet' : ''); return () => setPageState('') }, [phase, setPageState])
 
   // ------------------------------------------------------------------ cinematics and toasts
   const queueCine = useCallback((c: Cinematic) => {
@@ -94,6 +98,7 @@ export default function Evolve() {
   const loadText = (text: string) => {
     try {
       const f = parseSave(text)
+      if (f.stage === 'planet') { setPlanet({ s: JSON.parse(f.state) as S2, tl: new Timelines(f.timelines), fresh: false }); setError(null); setPhase('planet'); return }
       start(JSON.parse(f.state) as S1, new Timelines(f.timelines), false)
     } catch (e) { setError((e as Error).message) }
   }
@@ -294,11 +299,24 @@ export default function Evolve() {
   }
 
   // ------------------------------------------------------------------ render
-  if (phase === 'intro' || !g || !s) {
+  const toPlanet = (from: S1 | null) => {
+    if (from) { try { localStorage.setItem(AUTOSAVE_KEY, saveText(10)) } catch { /* best effort */ } }
+    setPlanet({ s: createPlanet(from ? from.seed : Math.floor(Math.random() * 1e9), from ? buildLegacy(from) : null), fresh: true })
+    setPhase('planet')
+  }
+  if (phase === 'planet' && planet) {
     return (
       <div className="min-h-full">
         <Nav />
-        <Intro onBegin={begin} hasAutosave={hasAutosave} error={error}
+        <PlanetGame key={planet.s.seed + (planet.fresh ? 'n' : 'l')} start={planet} reduceMotion={reduceMotion} onExit={() => { setPlanet(null); setPhase('intro') }} />
+      </div>
+    )
+  }
+  if (phase === 'intro' || phase === 'planet' || !g || !s) {
+    return (
+      <div className="min-h-full">
+        <Nav />
+        <Intro onBegin={begin} onBeginPlanet={() => toPlanet(null)} hasAutosave={hasAutosave} error={error}
           onContinue={() => { const t = localStorage.getItem(AUTOSAVE_KEY); if (t) loadText(t) }}
           onLoad={(f) => f.text().then(loadText)} />
       </div>
@@ -438,7 +456,7 @@ export default function Evolve() {
 
         {s.unlocked.includes('minimap') && <canvas ref={mini} width={140} height={90} className="absolute bottom-3 right-3 z-10 hidden border-2 border-ink md:block" style={{ imageRendering: 'pixelated' }} aria-label="Map of the whole sea" data-testid="minimap" />}
         {!p && <div className="absolute inset-0 z-10 flex items-center justify-center"><span className="panel p-4">Your lineage is gone…</span></div>}
-        {s.unlocked.includes('sapience') && <div className="panel panel-sun absolute bottom-28 right-3 z-10 hidden w-64 p-3 text-[13px] md:block">Your lineage has a spark of thought. <b>Stage 2</b> will continue from here. <button className="btn mt-2 w-full" onClick={download}>Download legacy save</button></div>}
+        {s.unlocked.includes('planet') && <div className="panel panel-sun absolute bottom-[6.5rem] right-3 z-10 w-56 p-3 text-[13px] md:bottom-28" data-testid="to-stage2">Your lineage is multicellular. Take it onto a whole planet. <button className="btn btn-solid mt-2 w-full" onClick={() => toPlanet(s)} data-testid="go-stage2">Stage 2: a living planet</button></div>}
         {paused && <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 border-2 border-ink bg-surface px-4 py-2 text-[18px]">Paused</div>}
       </main>
       {s.offers && p && <MutationChoice g={p.g} offers={s.offers} gen={p.gen} onPick={pick} />}

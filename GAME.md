@@ -46,6 +46,45 @@ Evolution is unpredictable by design: nothing pushes a lineage toward intelligen
 Most lineages stay small, many go extinct, and a spark of thought needs a long chain of costly
 prerequisites.
 
+## Stage 2: a living planet
+
+Unlocked in Stage 1 when the lineage becomes multicellular (its traits carry over as a `Legacy`),
+or started fresh from the intro with a simple ancestor. Time runs from 540 million years ago to
+250 million years into a hypothetical future, one million years per step.
+
+- **The planet** (`game/stage2/planet.ts`): a 48 × 24 tile map wrapping east–west, built from
+  drifting tectonic plates. Temperature comes from latitude, height and the global climate;
+  moisture from distance to the sea and latitude; biomes and plant productivity follow. Land is bare
+  rock until plants colonise it. A turning pixel globe shows the same world.
+- **Species, not individuals** (`game/stage2/world.ts`): every species has a density on every tile.
+  Densities grow toward a capacity set by food (light for producers, plants for grazers, prey for
+  hunters), suitability (habitat, temperature tolerance, oxygen), competition (weaker between
+  species that differ in body and habits) and predation, then spread to suitable neighbours.
+- **Speciation and your choices:** a species splits when part of its range is isolated (or, rarely,
+  within a range). Other lineages adapt blindly; when your lineage splits you choose one of three
+  adaptations for the new species (shells or backbones, fins, legs, hands, wings, warm blood, fur,
+  armour, poison, senses, brains, social life…), each with a benefit, a cost and prerequisites
+  (`game/stage2/traits.ts`). A brain that reaches sapience needs a long chain: a backbone, eyes, warm
+  blood or hands, group life, cooperative societies.
+- **Shaping the planet** costs influence, which slowly returns: warm or cool the climate, raise or
+  lower the seas, speed up continental drift, add oxygen, trigger great eruptions or an asteroid,
+  nurture a species, or spur a split of your own species.
+- **Catastrophes:** asteroid impacts, great eruptions, ice ages and oxygen crashes strike at random
+  (never in the first 80 million years) and can cause mass extinctions; the game notes real
+  examples.
+- **The interface grows with your most advanced species:** colour (colour vision), sound (hearing),
+  climate records (a complex brain), glimpsing the future (a large brain), full narration (a very
+  large brain or cooperative societies).
+- **Parallel worlds:** split the planet into three copies that differ only in chance and run them
+  side by side; keep one (the others become alternate timelines). **Glimpse the future** runs a
+  hypothetical copy 50 million years ahead without changing your planet.
+- **Explore:** the tree of life; each species' anatomy, how it evolved (its chain of ancestors and
+  the adaptation that created each), and a first-person scene of its home seen through its senses
+  (blind species sense only what is near; simple eyes see grey; colour vision sees colour; hearing
+  reports hunters).
+- **Endings:** if your lineage dies out, or the far future arrives, a personalised recap tells the
+  planetary story; a sapient lineage writes a Stage 3 legacy into the save file.
+
 ## Architecture (built for Stages 2 and 3)
 
 ```
@@ -62,8 +101,10 @@ src/game/stage1/   cells to creatures
   sprite.ts        genome → pixel sprite
   render.ts        world, fog of senses, minimap
   recap.ts         personalised recap and Legacy
-src/components/evolve/   portraits, panels, screens, transitions
-src/pages/Evolve.tsx     loop, input, camera, HUD
+src/game/stage2/   a living planet: planet.ts, traits.ts, world.ts, text.ts, sprite.ts, render.ts, recap.ts
+src/components/evolve/   portraits, panels, screens, transitions (planet/: Stage 2 parts)
+src/pages/Evolve.tsx     Stage 1 loop, input, camera, HUD; hosts Stage 2
+src/pages/EvolvePlanet.tsx  Stage 2 screen
 ```
 
 The whole Stage 1 state is plain JSON (random state included), so a snapshot is a string, a
@@ -74,8 +115,12 @@ spark of thought or ends), and reuses timelines, saves, narration, transitions a
 
 ## Tests
 
+`src/game/stage2/world.test.ts`: determinism, rewind, parallel-world divergence, glimpses leave the
+planet untouched, allowed adaptations only, tools, oxygen from land plants, legacy mapping,
+extinction recap, density encoding, Stage 2 saves.
 `src/game/stage1/world.test.ts`: determinism, rewind reproducibility, branching, death handover,
 extinction and recap, taking control, disaster resistance, speciation, unlocks, independent
 evolution, prerequisites and trade-offs, timelines, save files, narration templates.
 `e2e/app.spec.ts` (Evolve game): playing and dividing, colour unlock, rewind into an alternate
-timeline, save download and load, extinction recap.
+timeline, save download and load, extinction recap; Stage 2: adaptation choice, parallel worlds,
+save and load, moving on from Stage 1.

@@ -110,7 +110,8 @@ export const UNLOCKS: UnlockDef[] = [
   { key: 'guide', title: 'Field guide', text: 'You can tell species apart: the field guide is open.', test: (t) => t.nerves >= 2 },
   { key: 'language', title: 'Language', text: 'Thoughts become words. The narrator speaks fully now.', test: (t) => t.nerves >= 3 || t.signal >= 2 },
   { key: 'forecast', title: 'Foresight', text: 'Your brain reads the signs: disasters are announced earlier and by name.', test: (t) => t.nerves >= 3 },
-  { key: 'sapience', title: 'A spark of thought', text: 'Your lineage has reached something like awareness. Stage 2 will continue from here.', test: (t) => t.nerves >= 5 },
+  { key: 'planet', title: 'Beyond the pond', text: 'Your lineage is multicellular. You can now take it onto a whole planet: Stage 2.', test: (t) => t.body >= 2 },
+  { key: 'sapience', title: 'A spark of thought', text: 'Your lineage has reached something like awareness, far earlier than life on Earth ever did.', test: (t) => t.nerves >= 5 },
 ]
 
 export const FORM_NAMES = ['Single cell', 'Colony', 'Multicellular', 'Bilateral', 'Segmented', 'Limbed']

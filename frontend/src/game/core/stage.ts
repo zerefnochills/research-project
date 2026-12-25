@@ -6,7 +6,7 @@ export type StageId = 'cell' | 'planet' | 'life'
 
 export const STAGES: { id: StageId; title: string; blurb: string; ready: boolean }[] = [
   { id: 'cell', title: 'Stage 1 · From a single cell', blurb: 'Survive, mutate and branch, from one cell to whatever your lineage becomes.', ready: true },
-  { id: 'planet', title: 'Stage 2 · A living planet', blurb: 'Shape a whole world and its parallel histories.', ready: false },
+  { id: 'planet', title: 'Stage 2 · A living planet', blurb: 'Guide your lineage across a whole planet through deep time; shape continents, climate and parallel histories.', ready: true },
   { id: 'life', title: 'Stage 3 · One life', blurb: 'If a lineage reaches thought: one individual, from first cell to old age.', ready: false },
 ]
 

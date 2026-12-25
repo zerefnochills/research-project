@@ -28,7 +28,7 @@ export function parseSave(text: string): SaveFile {
   if (!f || f.format !== SAVE_FORMAT) throw new Error('This file is not an Evolve save file.')
   if (typeof f.version !== 'number' || f.version > SAVE_VERSION) throw new Error('This save comes from a newer version of the game.')
   if (typeof f.state !== 'string' || !f.timelines || !Array.isArray(f.timelines.branches)) throw new Error('This save file is incomplete.')
-  if (f.stage !== 'cell') throw new Error('This save belongs to a stage that is not available yet.')
+  if (f.stage !== 'cell' && f.stage !== 'planet') throw new Error('This save belongs to a stage that is not available yet.')
   return f as SaveFile
 }
 

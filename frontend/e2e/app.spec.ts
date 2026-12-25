@@ -186,3 +186,61 @@ test.describe('Evolve game', () => {
     await expect(page.getByTestId('recap-rewind')).toBeVisible()
   })
 })
+
+test.describe('Evolve Stage 2', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('emb.toursSeen', '["/evolve","/evolve#play","/evolve#planet"]')
+      localStorage.setItem('emb.reduceMotion', '1')
+      localStorage.removeItem('emb.evolve.autosave')
+    })
+  })
+  type Hook = { __planet: { state: () => { influence: number; pending: unknown }; run: (n: number) => void } }
+
+  test('a living planet: choose an adaptation, split into parallel worlds, save and load', async ({ page }) => {
+    await page.goto('/evolve')
+    await page.getByTestId('begin-planet').click()
+    await expect(page.getByTestId('myr')).toContainText('million years ago', { timeout: 10000 })
+    await page.waitForFunction(() => !document.querySelector('[data-testid=cinematic]'))
+    await expect(page.getByTestId('tree-of-life')).toContainText('in your lineage')
+    // spur a split of your own species and choose how it adapts
+    await page.evaluate(() => { const s = (window as unknown as Hook).__planet.state(); s.influence = 10 })
+    if (!(await page.getByTestId('adaptation-choice').count())) await page.getByTestId('tool-spur').click()
+    await expect(page.getByTestId('adaptation-choice')).toBeVisible()
+    await page.getByTestId('adapt-0').click()
+    await expect(page.getByTestId('adaptation-choice')).toHaveCount(0)
+    await page.getByTestId('ptab-species').click()
+    await expect(page.getByTestId('species-panel2')).toContainText('How it evolved')
+    // parallel worlds: keep world B, which becomes a new timeline
+    await page.getByTestId('open-parallel').click()
+    await expect(page.getByTestId('parallel')).toBeVisible()
+    await page.getByTestId('world-1').click()
+    await page.getByTestId('ptab-timeline').click()
+    await expect(page.getByTestId('planet-branches').locator('li')).toHaveCount(2)
+    // save and load
+    await page.getByRole('button', { name: 'Game' }).click()
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('save2').click()])
+    const file = await dl.path()
+    await page.getByRole('button', { name: 'Game' }).click()
+    await page.getByRole('button', { name: 'Save and quit' }).click()
+    await page.getByTestId('load-file').setInputFiles(file!)
+    await expect(page.getByTestId('planet-game')).toBeVisible()
+    await page.getByTestId('ptab-timeline').click()
+    await expect(page.getByTestId('planet-branches').locator('li')).toHaveCount(2)
+  })
+
+  test('a multicellular Stage 1 lineage can move on to Stage 2', async ({ page }) => {
+    await page.goto('/evolve?seed=4')
+    await page.getByTestId('begin').click()
+    await page.waitForFunction(() => !document.querySelector('[data-testid=cinematic]'))
+    await page.evaluate(() => {
+      const ev = (window as unknown as { __evolve: { state: () => { player: { id: number }; orgs: { id: number; g: { t: Record<string, number> } }[] } } }).__evolve
+      const s = ev.state()
+      Object.assign(s.orgs.find((o) => o.id === s.player.id)!.g.t, { size: 2, body: 2 })
+    })
+    await page.getByTestId('go-stage2').click()
+    await expect(page.getByTestId('planet-game')).toBeVisible({ timeout: 10000 })
+    await page.waitForFunction(() => !document.querySelector('[data-testid=cinematic]'))
+    await expect(page.getByTestId('tree-of-life')).toContainText('in your lineage')
+  })
+})
