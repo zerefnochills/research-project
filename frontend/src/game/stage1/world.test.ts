@@ -53,7 +53,7 @@ describe('Stage 1 world', () => {
     expect(s.over).toBeNull()
     expect(s.player.id).not.toBe(first)
     expect(isKin(s, player(s)!)).toBe(true)
-    for (const o of s.orgs) if (isKin(s, o)) o.e = -1
+    for (const o of s.orgs) if (isKin(s, o)) o.e = -1e6
     step(s)
     expect(s.over).not.toBeNull()
     const r = buildRecap(s)

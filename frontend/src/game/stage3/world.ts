@@ -29,7 +29,7 @@ export interface Me {
   money: number
   school: { stage: 'none' | 'primary' | 'secondary' | 'university' | 'graduate' | 'done'; grades: number; field: string | null; degree: string | null }
   job: { title: string; field: string; level: number; salary: number; years: number; performance: number } | null
-  retired: boolean; habits: string[]; achievements: string[]; home: string
+  retired: boolean; pension?: number; habits: string[]; achievements: string[]; home: string
 }
 
 export interface S3 {
@@ -38,6 +38,7 @@ export interface S3 {
   me: Me; people: Person[]; nextPerson: number
   actions: number; pending: Pending3[]; log: Log3[]; choices: Choice3[]; milestones: string[]; unlocked: string[]
   history: { age: number; health: number; happiness: number; money: number }[]
+  cool?: Record<string, number> // the age each event last happened (for cooldowns)
   over: { age: number; cause: string } | null
 }
 
@@ -197,14 +198,25 @@ function work(s: S3) {
   if (j && !s.me.retired) {
     j.years++
     j.performance = clamp(j.performance + (s.me.personality.consc - 50) * 0.08 + (s.me.stats.smarts - 50) * 0.05 + range(s.rng, -6, 6) - s.me.stats.stress * 0.04)
-    s.me.money += j.salary
     adj(s, 'stress', 2 + j.level)
     if (j.performance > 75 && j.years >= 2 && chance(s.rng, 0.35) && j.level < 5) queue(s, 'promotion')
     if (j.performance < 20 && chance(s.rng, 0.4)) { say(s, 'event', 'Let go', `You lost your job as ${j.title}.`, { emotion: 'sadness' }); feel(s, 'sadness', 0.7); adj(s, 'happiness', -12); s.me.job = null; because(s, 'job', 'you later lost that job') }
     if (s.age >= 65 && !s.me.retired && chance(s.rng, 0.5)) queue(s, 'retire')
   }
-  s.me.money -= s.age >= 18 ? 6 + (s.me.home.includes('own') ? 0 : 6) : 0
-  if (s.me.retired) s.me.money += 8
+  // savings: a share of income, minus rent and children (who cost money until 18); no income costs a little
+  if (s.age >= 18) {
+    const kids = alivePeople(s, ['child']).filter((k) => ageOf(s, k) < 18).length
+    const rent = s.me.home.includes('own') ? 0 : 3
+    const studying = s.me.school.stage === 'university' || s.me.school.stage === 'graduate'
+    if (s.me.job && !s.me.retired) s.me.money += 0.25 * s.me.job.salary - rent - 2 * kids
+    else if (!s.me.retired) s.me.money -= (studying ? 2 : 5) + 2 * kids
+    else s.me.money -= 2 * kids
+  }
+  if (s.me.retired) s.me.money += (s.me.pension ?? 6) - 4
+  if (s.me.money < 0 && s.age >= 18) {
+    adj(s, 'stress', 6); adj(s, 'happiness', -4)
+    if (s.me.money < -15 && chance(s.rng, 0.5)) queue(s, 'debt')
+  }
   if (s.age >= 18 && !j && !s.me.retired && s.me.school.stage === 'done' && chance(s.rng, 0.6)) queue(s, 'job_offer')
 }
 
@@ -212,7 +224,7 @@ function death(s: S3) {
   const a = s.age, h = s.me.stats.health
   const p = 0.0004 * Math.exp(0.088 * Math.max(0, a - 20)) * (h < 20 ? 4 : h < 40 ? 2 : h > 80 ? 0.6 : 1) + (a < 1 ? 0.004 : 0)
   if (chance(s.rng, Math.min(0.9, p)) || h <= 0 || a >= 112) {
-    const cause = h <= 10 ? 'after a long illness' : a > 80 ? 'peacefully, of old age' : a < 40 ? 'in an accident' : 'of a sudden illness'
+    const cause = h <= 10 ? 'after a long illness' : a > 80 ? 'peacefully, of old age' : h < 35 ? 'of an illness made worse by hard living' : a < 40 ? 'in an accident' : 'of a sudden illness'
     s.over = { age: a, cause }
     s.phase = 'dead'
     s.pending = []

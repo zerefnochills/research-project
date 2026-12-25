@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "e2e": "playwright test",
-    "typecheck": "tsc -b --noEmit"
+    "typecheck": "tsc -b --noEmit",
+    "playtest": "PLAYTEST=1 vitest run src/game/balance --disableConsoleIntercept"
   },
   "dependencies": {
     "@fontsource/pixelify-sans": "^5.3.1",

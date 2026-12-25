@@ -17,6 +17,10 @@ export const ORG_CAP = 450
 const FOOD_CAP = 700
 const SPECIATION_DISTANCE = 4.5
 const GRID = 48
+/** the player may divide from this share of full energy (dividing is the player's main decision) */
+const DIVIDE_AT = 0.35
+/** the player's own divisions may exceed the population cap by this much (the cap stops everyone else) */
+const PLAYER_MARGIN = 40
 
 export interface Org {
   id: number; sp: number; lin: number; parent: number; gen: number
@@ -95,7 +99,7 @@ export function createWorld(seed: number): S1 {
   const s: S1 = {
     version: STATE_VERSION, stage: 'cell', seed, tick: 0, rng: r, orgs: [], food: [], zones: [], species: [], nextId: 1, nextSpecies: 1,
     player: { id: null, lin: 0, gen: 0, rally: false, meals: 0, kills: 0, divisions: 0, deaths: 0, switches: 0 },
-    climate: { temp: 0, light: 1, food: 1, toxic: 1 }, disaster: null, nextDisasterAt: 2400 + rint(r, 900), offers: null,
+    climate: { temp: 0, light: 1, food: 1, toxic: 1 }, disaster: null, nextDisasterAt: 6000 + rint(r, 2400), offers: null,
     choices: [], log: [], forms: [], unlocked: [], milestones: [],
     stats: { peakKin: 0, kinBorn: 0, kinSpecies: 1, survived: [], massExtinctions: 0, maxGen: 0, peakSpecies: 0 }, over: null,
   }
@@ -104,7 +108,7 @@ export function createWorld(seed: number): S1 {
     for (let i = 0; i < n; i++) s.zones.push({ kind, x: range(r, 80, W - 80), y: range(r, 80, H - 80), r: range(r, rmin, rmax), vx: range(r, -0.04, 0.04), vy: range(r, -0.04, 0.04) })
   }
   add('sun', 3, 160, 260); add('dark', 2, 150, 230); add('vent', 3, 50, 80); add('cold', 2, 110, 170); add('toxic', 2, 60, 100)
-  for (let i = 0; i < 420; i++) s.food.push({ x: range(r, 0, W), y: range(r, 0, H), k: 0, e: 6 })
+  for (let i = 0; i < 240; i++) s.food.push({ x: range(r, 0, W), y: range(r, 0, H), k: 0, e: 6 })
   // other species
   for (const a of ['grazer', 'grazer', 'hunter', 'sprinter', 'armoured', 'toxic', 'vent']) {
     const g = randomGenome(r, a)
@@ -113,9 +117,10 @@ export function createWorld(seed: number): S1 {
     const n = a === 'hunter' ? 8 : 22
     for (let i = 0; i < n; i++) spawnOrg(s, cloneGenome(g), sp.id, 0, cx + range(r, -60, 60), cy + range(r, -60, 60)).age = rint(r, 400)
   }
-  // the player: a plain single cell, with three identical sisters
+  // the player: a simple single cell (with a fringe of cilia: a small head start), and its sisters
   const g = emptyGenome()
   g.hue = rnd(r); g.hue2 = (g.hue + 0.5) % 1
+  g.t.cilia = 1
   const sp = newSpecies(s, g, null, 0)
   // start somewhere sunlit and safe: comfortable water, no poison, away from hunters
   let home = { x: W / 2, y: H / 2 }, best = -Infinity
@@ -129,7 +134,7 @@ export function createWorld(seed: number): S1 {
   const me = spawnOrg(s, cloneGenome(g), sp.id, 0, home.x, home.y, 0, 0, st(g).maxEnergy * 0.7)
   me.lin = me.id
   sp.lin = me.id
-  for (let i = 0; i < 9; i++) spawnOrg(s, cloneGenome(g), sp.id, me.id, home.x + range(r, -40, 40), home.y + range(r, -40, 40))
+  for (let i = 0; i < 13; i++) spawnOrg(s, cloneGenome(g), sp.id, me.id, home.x + range(r, -45, 45), home.y + range(r, -45, 45)).age = rint(r, 700) // staggered ages, so they do not all die at once
   s.player.id = me.id
   s.player.lin = me.id
   s.forms.push({ tick: 0, gen: 0, g: cloneGenome(g), sp: sp.id })
@@ -209,7 +214,7 @@ export function step(s: S1, input: Input = NO_INPUT) {
   }
   // food grows: algae everywhere (more in sunlight), minerals at vents
   if (s.food.length < FOOD_CAP) {
-    const n = 0.8 * s.climate.food
+    const n = 1.0 * s.climate.food
     for (let k = 0; k < Math.floor(n) + (chance(r, n % 1) ? 1 : 0); k++) {
       const sun = s.zones.filter((z) => z.kind === 'sun')
       if (sun.length && chance(r, 0.6)) { const z = pickOne(r, sun); const a = rnd(r) * 6.283, d = Math.sqrt(rnd(r)) * z.r; s.food.push({ x: clamp(z.x + Math.cos(a) * d, 0, W), y: clamp(z.y + Math.sin(a) * d, 0, H), k: 0, e: 6 }) }
@@ -300,7 +305,7 @@ export function step(s: S1, input: Input = NO_INPUT) {
     if (!o.dead && o.e <= 0) { const c = comfort(o.g); o.dead = env.temp > c.hi ? 'cooked in the heat' : env.temp < c.lo ? 'froze' : env.toxic > 0.2 ? 'was poisoned by the water' : 'starved' }
     if (!o.dead && o.age > sx.lifespan) o.dead = 'died of old age'
     // --- reproduce (everyone but the player, who chooses when)
-    if (!o.dead && !isMe && o.e >= sx.maxEnergy * 0.62 && o.age >= sx.maturity) births.push([o, null])
+    if (!o.dead && !isMe && o.e >= sx.maxEnergy * 0.56 && o.age >= sx.maturity) births.push([o, null])
   }
 
   // remove eaten food and the dead; the dead feed the sea
@@ -403,7 +408,7 @@ function think(s: S1, o: Org, sx: Stats, env: ReturnType<typeof envAt>, og: Grid
 function reproduce(s: S1, parent: Org, chosen: Mutation | null): Org[] {
   const r = s.rng
   const sx = st(parent.g)
-  const n = Math.min(sx.offspring, ORG_CAP - s.orgs.length)
+  const n = Math.min(sx.offspring, ORG_CAP + (parent.id === s.player.id ? PLAYER_MARGIN : 0) - s.orgs.length)
   if (n <= 0) return []
   const e0 = parent.e
   parent.e = e0 * 0.42
@@ -452,13 +457,13 @@ export function canDivide(s: S1): boolean {
   const p = player(s)
   if (!p || s.offers || s.over) return false
   const sx = st(p.g)
-  return p.e >= sx.maxEnergy * 0.7 && p.age >= sx.maturity * 0.6 && s.orgs.length < ORG_CAP
+  return p.e >= sx.maxEnergy * DIVIDE_AT && p.age >= sx.maturity * 0.6 && s.orgs.length < ORG_CAP + PLAYER_MARGIN
 }
 export function divideProgress(s: S1) {
   const p = player(s)
   if (!p) return { energy: 0, age: 0 }
   const sx = st(p.g)
-  return { energy: Math.min(1, p.e / (sx.maxEnergy * 0.7)), age: Math.min(1, p.age / (sx.maturity * 0.6)) }
+  return { energy: Math.min(1, p.e / (sx.maxEnergy * DIVIDE_AT)), age: Math.min(1, p.age / (sx.maturity * 0.6)) }
 }
 
 /** ask for division: offers three possible mutations (the game waits for a choice) */
@@ -468,6 +473,9 @@ export function requestDivision(s: S1): boolean {
   const opts = possibleMutations(p.g)
   const offers: Mutation[] = []
   const pool = [...opts]
+  // one card is always a step toward a new form, when one is possible (a body plan, nerves, or the size they need)
+  const progress = pool.filter((m) => m.delta > 0 && (m.trait === 'body' || m.trait === 'nerves' || (m.trait === 'size' && p.g.t.size < 4 && !pool.some((x) => x.trait === 'body' && x.delta > 0))))
+  if (progress.length) { const m = pickOne(s.rng, progress); offers.push(m); pool.splice(pool.indexOf(m), 1) }
   while (offers.length < 3 && pool.length) {
     const m = pickWeighted(s.rng, pool, (x) => (x.delta > 0 ? (x.trait === 'body' || x.trait === 'nerves' ? 4 : 3) : 0.8))
     offers.push(m)
@@ -488,6 +496,16 @@ export function chooseMutation(s: S1, index: number | null) {
   const kids = reproduce(s, p, m)
   if (!kids.length) return
   const child = kids[0]
+  // single cells and colonies divide by fission: the parent becomes a second daughter, with the same change
+  if (p.g.t.body <= 1) {
+    const g = cloneGenome(child.g)
+    g.hue = p.g.hue
+    p.g = g
+    p.age = 0
+    p.gen = child.gen
+    p.born = s.tick
+    if (p.lin === s.player.lin) s.stats.kinBorn++
+  }
   s.player.id = child.id
   s.player.divisions++
   s.player.gen = child.gen
@@ -547,12 +565,9 @@ function continueAfterDeath(s: S1, dead: Org) {
     say(s, 'death', 'Extinction', narrate('extinction', lang(s), { cause: dead.dead ?? 'died' }, s.tick), { key: 'extinction' })
     return
   }
-  // prefer the same species, then the nearest, then the youngest generation
-  const next = kin.reduce((a, b) => {
-    const sa = (a.sp === dead.sp ? 0 : 400) + Math.hypot(a.x - dead.x, a.y - dead.y) - a.gen * 2
-    const sb = (b.sp === dead.sp ? 0 : 400) + Math.hypot(b.x - dead.x, b.y - dead.y) - b.gen * 2
-    return sb < sa ? b : a
-  })
+  // the closest relative by genes (so the changes you chose stay with you), then the nearest
+  const score = (o: Org) => distance(o.g, dead.g) * 100 + Math.hypot(o.x - dead.x, o.y - dead.y) * 0.2 - o.gen
+  const next = kin.reduce((a, b) => (score(b) < score(a) ? b : a))
   s.player.id = next.id
   s.player.gen = next.gen
   s.offers = null

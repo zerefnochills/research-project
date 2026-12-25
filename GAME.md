@@ -14,7 +14,7 @@ procedurally generated species.
   dead), from light (chloroplasts) or from prey (a mouth, if you are bigger than the prey and its
   armour). Upkeep grows with body size and with every trait carried. Heat, cold and toxic water
   drain energy unless resisted. Age ends every life.
-- **Reproduction and evolution.** With enough energy and age the player divides (Space) and picks
+- **Reproduction and evolution.** With enough energy (35%) and age the player divides (Space) and picks
   one of three offered mutations, or none. Every mutation has an advantage and a cost
   (`game/stage1/traits.ts`); big transitions have prerequisites (colony → multicellular →
   bilateral → segmented → limbed; nerve net → ganglia → brain → complex brain → a spark of
@@ -23,7 +23,8 @@ procedurally generated species.
 - **Speciation.** A newborn whose genome is far enough from its species' founder genome founds a
   new species (procedurally named). The player's lineage can branch; the player can take control
   of any living kin ("Become this one" / "Become one").
-- **Death and extinction.** When the player's body dies, control passes to the nearest relative.
+- **Death and extinction.** When the player's body dies, control passes to the closest relative by
+  genes (so chosen changes are not lost).
   When no kin are left, the lineage is extinct and a personalised recap is shown.
 - **Disasters.** Heat waves, ice ages, toxic blooms, nutrient droughts, volcanic winters and
   meteor impacts arrive at random, are announced (earlier once foresight evolves) and can cause
@@ -117,6 +118,35 @@ of Stages 1 and 2 carry over), or started fresh from the intro as a human.
   old one is kept. **The recap** at death: portraits across the ages, the story, the decisions with
   their chains of consequences, the people in it, the legacy, and, when the earlier stages exist,
   the whole saga from a single cell to one person.
+
+## Balance and playtesting
+
+`npm run playtest` runs scripted player styles over several fixed worlds for each stage
+(`src/game/balance/`, skipped in normal test runs) and prints survival, pace of decisions,
+progression, repetition and performance. The first round (December 2026) found and fixed:
+
+- **Stage 1.** A boom-and-bust start (too much initial food, everyone hit the population cap, then
+  starved) and a disaster in the first two minutes made most lineages die within ~2 minutes.
+  The founding cells all died of old age together; and the player could almost never divide,
+  because in a food-limited sea everyone hovers at 20–30% energy. Worse, when the player's body
+  died, control passed to a cousin without the chosen mutations, so progress silently vanished.
+  Now: less starting food, the first disaster after 3–5 minutes, staggered founder ages, a small
+  head start (cilia), the player may divide from 35% energy (others still need 56%), single cells
+  and colonies divide by fission (both daughters carry the change), control passes to the
+  closest relative *by genes*, and one offered card is always a step toward a new form.
+  Result: 1–1.5 decisions a minute, colour vision in 2–6 minutes for attentive play,
+  multicellularity in about a third of focused 20-minute runs, and extinction still possible.
+- **Stage 2.** Species that adapted to a new habitat kept their old range and died at once (so
+  moving onto land never worked), land plants rarely established, and a growing lineage raised a
+  decision every few seconds. Now: populations relocate to suitable ground after an adaptation,
+  plants spread ashore more readily, your lineage splits less often as it grows (2–4 decisions a
+  minute at 1×), and one card is always a step toward a frontier. Ambitious play reaches
+  sapience in about a third of worlds; hands-off play usually goes extinct.
+- **Stage 3.** Money piled up uselessly or sank without consequence, and a few events repeated
+  15–40 times a life. Now: savings are a share of income minus rent and children, debt brings
+  stress and a decision, retirement pays a pension; events have cooldowns, some years are quiet,
+  and causes of death reflect health. About 0.7–1 decision a year, 40–80 per life.
+- **Performance:** 60 frames a second at 8× in Stage 1 and Stage 2 (software rendering).
 
 ## Architecture (built for Stages 2 and 3)
 

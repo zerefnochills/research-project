@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.7.1 — 2026-12-25
+
+### Changed (Evolve balance, from scripted playtests; see GAME.md “Balance and playtesting”)
+- Stage 1: gentler start (less initial food, first disaster after 3–5 min, staggered founders,
+  cilia head start), player divides from 35% energy and past the population cap, fission for
+  single cells and colonies, control passes to the closest relative by genes, a “new form” card
+  in every offer.
+- Stage 2: populations relocate after an adaptation (moving onto land now works), plants colonise
+  land more readily, fewer splits as your lineage grows, a “frontier” card in every offer.
+- Stage 3: a savings-based money model with debt and pensions, event cooldowns, quiet years,
+  fewer children by default, causes of death that reflect health, more small moments.
+
+### Added
+- `npm run playtest`: balance harnesses for all three stages (`src/game/balance/`).
+
 ## 0.7.0 — 2026-12-25
 
 ### Added

@@ -355,7 +355,10 @@ function speciation(s: S2, t: Tiles) {
     const comps = components((i) => d[i] > 0.04)
     const occupied = comps.reduce((a, c) => a + c.length, 0)
     const isolated = comps.length >= 2 && comps[1].length >= 3
-    const p = (isolated ? 0.07 : 0.012 * Math.min(1, occupied / 18)) * (mineSp ? 3 : 0.55)
+    // your lineage splits often while small and less as it grows, so decisions stay at a humane pace
+    const mineCount = mineSp ? mine(s).length : 0
+    const rate = mineSp ? 3 * Math.min(1, 2.5 / Math.max(1, mineCount)) : sp.t.diet === 0 ? 1 : 0.55
+    const p = (isolated ? 0.07 : 0.012 * Math.min(1, occupied / 18)) * rate
     if (!chance(r, p)) continue
     // the daughter takes an isolated region, or one side of a split range
     let tilesNew: number[]
@@ -378,11 +381,12 @@ function speciation(s: S2, t: Tiles) {
     const opts = adaptations(child.t)
     const n = chance(r, 0.3) ? 2 : 1
     for (let k = 0; k < n && opts.length; k++) {
-      const a = pickWeighted(r, adaptations(child.t), (x) => (x.to > child.t[x.trait] ? 2.5 : 1) * (x.trait === 'brain' ? 0.6 : 1) * (x.trait === 'realm' && x.to > child.t.realm ? (child.t.diet === 0 ? 5 : 2) : 1) * (child.t.diet === 0 && x.trait === 'size' && x.to > child.t.size ? 2.5 : 1))
+      const a = pickWeighted(r, adaptations(child.t), (x) => (x.to > child.t[x.trait] ? 2.5 : 1) * (x.trait === 'brain' ? 0.6 : 1) * (x.trait === 'realm' && x.to > child.t.realm ? (child.t.diet === 0 ? 8 : 2) : 1) * (child.t.diet === 0 && x.trait === 'size' && x.to > child.t.size ? 2.5 : 1))
       child.t[a.trait] = a.to
       child.via = describeAdaptation(sp.t, a).title
     }
     child.name = speciesName2(child.id + s.seed, child.t)
+    relocate(s, child)
     if (sp.peak > 3) say(s, 'species', `New species: ${child.name}`, narrate('npc_split', level(s), { name: child.name, parent: sp.name }, s.epoch + child.id))
   }
 }
@@ -400,9 +404,28 @@ function split(s: S2, sp: PSpecies, tilesNew: number[], t: Tiles): PSpecies {
   return child
 }
 
+/** after an adaptation, move a species' population off tiles it can no longer live on, to the nearest suitable ones */
+export function relocate(s: S2, sp: PSpecies) {
+  const t = tiles(s)
+  const d = new Float32Array(decode(sp.pop))
+  const out = new Float32Array(NT)
+  for (let i = 0; i < NT; i++) {
+    if (!d[i]) continue
+    if (suitability(s, sp, i, t) > 0.15) { out[i] += d[i]; continue }
+    const ring = [...new Set(neighbours(i).flatMap((j) => [j, ...neighbours(j)]))]
+    let best = -1, bs = 0.15
+    for (const j of ring) { const v = suitability(s, sp, j, t); if (v > bs) { bs = v; best = j } }
+    if (best >= 0) out[best] = Math.min(1, out[best] + d[i])
+  }
+  sp.pop = encode(out)
+}
+
 export function offerAdaptations(s: S2, t: PTraits): Adaptation[] {
   const pool = adaptations(t)
   const out: Adaptation[] = []
+  // one card is always a step toward a frontier (backbone, limbs, land, warm blood, brain, group life), when possible
+  const frontier = pool.filter((a) => a.to > t[a.trait] && ['skeleton', 'limbs', 'realm', 'warm', 'brain', 'social'].includes(a.trait) && !(a.trait === 'realm' && a.to === 3))
+  if (frontier.length) { const a = frontier[rint(s.rng, frontier.length)]; out.push(a); pool.splice(pool.indexOf(a), 1) }
   while (out.length < 3 && pool.length) {
     const a = pickWeighted(s.rng, pool, (x) => (x.to > t[x.trait] ? (['realm', 'limbs', 'skeleton', 'brain', 'wings', 'warm'].includes(x.trait) ? 3.2 : 2.2) : 0.7))
     out.push(a)
@@ -425,6 +448,7 @@ export function adapt(s: S2, index: number | null) {
     child.t[a.trait] = a.to
     child.via = title
     child.name = speciesName2(child.id + s.seed, child.t)
+    relocate(s, child)
     s.choices.push({ epoch: s.epoch, species: child.id, title, trait: a.trait, to: a.to })
     say(s, 'choice', title, narrate('adapted', level(s), { name: child.name, title: title.toLowerCase() }, s.epoch), { key: a.trait, science: PDEF[a.trait].science })
   } else {
