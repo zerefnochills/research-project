@@ -23,6 +23,10 @@ export const GLOSSARY: Record<string, Entry> = {
     term: 'Life stage',
     short: 'Young creatures cannot have offspring yet. Elders are in the last fifth of their natural lifespan, which is set by their genes.',
   },
+  'alternate timeline': {
+    term: 'Alternate timeline',
+    short: 'In the Evolve game, rewinding and then playing differently starts a new branch of history. The old future is kept, so you can compare what happened.',
+  },
   lineage: { term: 'Family line', short: 'A creature together with all its descendants. Founder lineages trace back to one of the original creatures.' },
   'founder lineages': { term: 'Family lines left', short: 'How many of the original founders still have living descendants. It can only go down: lines die out, and none are ever added.' },
   'genetic diversity': { term: 'Genetic variety', short: 'How different the living creatures’ genomes are from each other. High means a mixed population; low means they are becoming alike.' },

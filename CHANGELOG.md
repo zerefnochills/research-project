@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.5.0 — 2026-12-25
+
+Research engine unchanged (checkpoint schema 2).
+
+### Added
+- **Evolve** (`/evolve`), Stage 1 of a separate, clearly labelled game: play as a single cell and
+  evolve through generations. Player movement, eating, predation, division with a choice of three
+  mutations (each with an advantage and a cost), blind mutation, prerequisites for big
+  transitions (multicellularity, body plans, nervous systems), independently evolving species,
+  procedural speciation and names, taking control of kin, random disasters with refuges and mass
+  extinctions, measured consequences of choices, extinction.
+- An interface that grows with the organism: greyscale until colour vision, sound with a vibration
+  sense, danger arrows, map, field guide, full narration, disaster foresight, calling kin.
+- DNA viewer, ancestry (line of forms and tree of life), evolutionary timeline, milestones with
+  real-biology notes, pause, 1–8× speed, rewind, alternate timelines, downloadable and loadable
+  save files, autosave, template narration in three language levels, pixel-block cinematic
+  transitions, personalised recap.
+- Stage-independent game core (`src/game/core/`) and a `Legacy` hand-off for Stages 2 and 3.
+  See GAME.md.
+
 ## 0.4.0 — 2026-12-25
 
 **Checkpoint schema 2** (adds per-organism `species` and the species registry). Schema-1

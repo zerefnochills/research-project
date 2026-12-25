@@ -122,7 +122,7 @@ data”, and it never talks to the server.
 
 Landing (live world behind the title, five-step explainer, the experiment, where to go, FAQ) ·
 Watch live (Observatory, with a living-species panel) · Choose (Selection Chamber) · Creature
-profile (Inspector) · History (Archive) · Research · Life Story (game) · Lab (admin, not linked). A development-only specimen
+profile (Inspector) · History (Archive) · Research · Evolve (game, see GAME.md) · Life Story (game) · Lab (admin, not linked). A development-only specimen
 grid lives at `/gallery`; it is excluded from production builds.
 
 Inspector family tree: one row per organism, lifespan drawn as a horizontal line in the organism's

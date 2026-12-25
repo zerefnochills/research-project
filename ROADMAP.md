@@ -36,6 +36,8 @@ GitHub Actions CI passes; PostgreSQL configured but untested.
 ✅ Official EMBER logo, favicon; mobile layouts; reduced-motion mode; `/gallery` dev-only.
 ✅ Comic-print pixel theme; pixel-sprite organisms with body plans and life stages; emergent
 species census and clumping metric; Life Story game (separate, labelled, client-only).
+✅ Evolve game Stage 1 (GAME.md). ⬜ Stage 2 (a living planet, parallel worlds) and Stage 3 (one
+life), starting from the Stage 1 `Legacy`.
 ⬜ Persistent/distributed rate limiting, bot mitigation, reverse proxy + TLS guide, observability,
 screen-reader alternative for the observatory, legal review of consent text, data-retention policy.
 
@@ -52,6 +54,8 @@ screen-reader alternative for the observatory, legal review of consent text, dat
   has not yet been studied across seeds and configurations.
 - Life Story balance (birth, death and food rates) is tuned by eye on a few seeds; some worlds
   overhunt their animals or stall before villages.
+- Evolve balance (food, upkeep, disaster strength) is tuned on a few seeds with a scripted player;
+  real players may find early extinction frequent or rare.
 - Replays are CPU-bound on the server (≈ one tick of engine time per replayed tick).
 
 ## Next steps (suggested order)

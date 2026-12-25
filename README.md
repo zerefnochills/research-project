@@ -26,6 +26,7 @@ the simulated resource economy.
 | 5 Archive — family trees, ancestral comparison, checkpoints, historic populations, replay verification, branching | **done** (core) |
 | 6 Public release — deployment config, security fundamentals, accessibility | **partial** — see [ROADMAP.md](ROADMAP.md) |
 | Extras — pixel theme, emergent species, life stages, **Life Story** game (`/story`, scripted and labelled, not research data) | **done** |
+| **Evolve** game, Stage 1 (`/evolve`): play from a single cell; separate from research data — see [GAME.md](GAME.md) | **done** (Stages 2–3 planned) |
 
 See [CHANGELOG.md](CHANGELOG.md) for what is implemented and tested, and the "Known
 limitations" sections of [RESEARCH.md](RESEARCH.md) and [ROADMAP.md](ROADMAP.md).
@@ -126,4 +127,5 @@ docs/benchmarks/         measured performance
 - [EXPERIMENTS.md](EXPERIMENTS.md) — experimental protocols and how to run them
 - [RESEARCH.md](RESEARCH.md) — questions, hypotheses, statistics, ethics, limitations
 - [DESIGN.md](DESIGN.md) — visual language and interface principles
+- [GAME.md](GAME.md) — the Evolve game: rules, interface unlocks, architecture for later stages
 - [ROADMAP.md](ROADMAP.md) · [CHANGELOG.md](CHANGELOG.md) · [CLAUDE.md](CLAUDE.md)

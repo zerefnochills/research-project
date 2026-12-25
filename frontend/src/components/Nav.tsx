@@ -9,6 +9,7 @@ const LINKS = [
   ['/chamber', 'Choose', 'Pick the creature you find most beautiful'],
   ['/archive', 'History', 'Go back in time and replay what happened'],
   ['/research', 'Research', 'What the experiment asks and has found'],
+  ['/evolve', 'Evolve', 'A game: evolve from a single cell (not research data)'],
   ['/story', 'Life Story', 'A pixel life-simulation game (not research data)'],
 ]
 

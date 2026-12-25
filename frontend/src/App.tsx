@@ -11,6 +11,7 @@ const Archive = lazy(() => import('./pages/Archive'))
 const Research = lazy(() => import('./pages/Research'))
 const Lab = lazy(() => import('./pages/Lab'))
 const Story = lazy(() => import('./pages/Story'))
+const Evolve = lazy(() => import('./pages/Evolve'))
 // Development aid only: excluded from production builds.
 const Gallery = import.meta.env.DEV ? lazy(() => import('./pages/Gallery')) : null
 
@@ -27,6 +28,7 @@ export function App() {
           <Route path="/research" element={<Research />} />
           <Route path="/lab" element={<Lab />} />
           <Route path="/story" element={<Story />} />
+          <Route path="/evolve" element={<Evolve />} />
           {Gallery && <Route path="/gallery" element={<Gallery />} />}
         </Routes>
       </Suspense>

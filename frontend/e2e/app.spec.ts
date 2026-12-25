@@ -110,3 +110,79 @@ test('life story is labelled as a game and lets you follow a person', async ({ p
   await expect(page.getByTestId('person-card')).toContainText('Life story')
   await expect(page.getByTestId('person-card')).toContainText('was born to')
 })
+
+test.describe('Evolve game', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('emb.toursSeen', '["/evolve","/evolve#play"]')
+      localStorage.setItem('emb.reduceMotion', '1')
+      localStorage.removeItem('emb.evolve.autosave')
+    })
+  })
+
+  test('play: divide, choose a mutation, and see the next generation', async ({ page }) => {
+    await page.goto('/evolve?seed=1')
+    await expect(page.getByText('A GAME · NOT RESEARCH DATA')).toBeVisible()
+    await page.getByTestId('begin').click()
+    await expect(page.getByTestId('generation')).toHaveText('0', { timeout: 10000 })
+    await expect(page.getByTestId('evolve-game')).toHaveAttribute('data-colour', 'off')
+    await page.waitForFunction(() => !document.querySelector('[data-testid=cinematic]'))
+    await page.evaluate(() => (window as unknown as { __evolve: { feed: () => void } }).__evolve.feed())
+    await page.keyboard.press(' ')
+    await expect(page.getByTestId('mutation-choice')).toBeVisible()
+    await page.getByTestId('offer-none').click()
+    await expect(page.getByTestId('generation')).toHaveText('1')
+    await page.getByTestId('tab-dna').click()
+    await expect(page.getByTestId('dna-viewer')).toContainText('Body plan')
+    await page.getByTestId('tab-family').click()
+    await expect(page.getByTestId('ancestry')).toContainText('Tree of life')
+  })
+
+  test('colour unlocks when eyes evolve', async ({ page }) => {
+    await page.goto('/evolve')
+    await page.getByTestId('begin').click()
+    await page.waitForFunction(() => !document.querySelector('[data-testid=cinematic]'))
+    await page.evaluate(() => {
+      const ev = (window as unknown as { __evolve: { state: () => { player: { id: number }; orgs: { id: number; g: { t: Record<string, number> } }[] } } }).__evolve
+      const s = ev.state()
+      s.orgs.find((o) => o.id === s.player.id)!.g.t.eyes = 2
+    })
+    await expect(page.getByTestId('evolve-game')).toHaveAttribute('data-colour', 'on', { timeout: 10000 })
+  })
+
+  test('rewind creates an alternate timeline; saves download and load back', async ({ page }) => {
+    await page.goto('/evolve?seed=2')
+    await page.getByTestId('begin').click()
+    await page.waitForFunction(() => !document.querySelector('[data-testid=cinematic]'))
+    await page.getByRole('button', { name: 'Speed 8 times' }).click()
+    await page.waitForTimeout(3000)
+    await page.getByTestId('tab-timeline').click()
+    const snaps = page.getByTestId('snapshots').getByRole('button', { name: 'Go back' })
+    await expect(snaps.nth(1)).toBeVisible()
+    await snaps.last().click()
+    await page.getByRole('button', { name: 'Play' }).first().click()
+    await expect(page.getByTestId('branches').locator('li')).toHaveCount(2, { timeout: 10000 })
+
+    await page.getByRole('button', { name: 'Game' }).click()
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('save').click()])
+    const file = await dl.path()
+    await page.getByRole('button', { name: 'Game' }).click()
+    await page.getByRole('button', { name: 'Save and quit' }).click()
+    await page.getByTestId('load-file').setInputFiles(file!)
+    await expect(page.getByTestId('status')).toBeVisible()
+    await page.getByTestId('tab-timeline').click()
+    await expect(page.getByTestId('branches').locator('li')).toHaveCount(2)
+  })
+
+  test('extinction ends in a personal recap with a way back', async ({ page }) => {
+    await page.goto('/evolve?seed=3')
+    await page.getByTestId('begin').click()
+    await page.waitForFunction(() => !document.querySelector('[data-testid=cinematic]'))
+    await page.waitForTimeout(2000)
+    await page.evaluate(() => (window as unknown as { __evolve: { endLineage: () => void } }).__evolve.endLineage())
+    const recap = page.getByTestId('recap')
+    await expect(recap).toContainText('The story of the', { timeout: 15000 })
+    await expect(recap).toContainText('Your lineage began as')
+    await expect(page.getByTestId('recap-rewind')).toBeVisible()
+  })
+})

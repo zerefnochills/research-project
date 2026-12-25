@@ -48,6 +48,15 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'story-eras', title: 'Eras', body: 'The story moves through five eras as time passes and the population grows.' },
     { target: 'story-controls', title: 'Your controls', body: 'Pause, speed up, zoom, or start a brand-new world. Click anyone in the world to follow their life.' },
   ],
+  '/evolve': [
+    { title: 'Evolve: a game', body: 'Start as one microscopic cell and see where your lineage goes. It is a game with its own simulation, separate from the experiment.' },
+  ],
+  '/evolve#play': [
+    { target: 'evolve-status', title: 'You', body: 'Your form, your species, your generation, and your energy. Eat to stay alive; when energy runs out, you die.' },
+    { target: 'evolve-divide', title: 'Divide', body: 'With enough energy, divide. You choose one change your offspring inherit, and every change has a cost.' },
+    { target: 'evolve-panels', title: 'Your DNA and family', body: 'See every gene, your line of ancestors, the tree of life and the timeline. In the timeline you can rewind and branch into alternate timelines.' },
+    { target: 'evolve-time', title: 'Time', body: 'Pause, speed up, zoom and save. Your senses start dim and grey; evolve eyes and nerves and this screen grows with you.' },
+  ],
   '/organism': [
     { title: 'One creature', body: 'Everything known about one creature: how it looks, what it inherited, how its energy changed and who its family is.' },
     { target: 'specimen', title: 'Its appearance', body: 'Drawn directly from its genome. The same genes always produce the same look.' },
@@ -58,6 +67,6 @@ export const TOURS: Record<string, TourStep[]> = {
 
 export function tourKeyFor(pathname: string, hash = ''): string | null {
   if (pathname.startsWith('/organism/')) return '/organism'
-  if (pathname === '/chamber' && hash === '#trial') return '/chamber#trial'
+  if (hash && TOURS[pathname + hash]) return pathname + hash
   return TOURS[pathname] ? pathname : null
 }
