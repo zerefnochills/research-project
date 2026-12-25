@@ -3,6 +3,11 @@ export interface Phenotype {
   founder?: number
   generation?: number
   vision?: number
+  species?: number
+  birth_tick?: number
+  lifespan?: number
+  maturity_age?: number
+  elder_fraction?: number
   size: number
   primary_hue: number
   secondary_hue: number

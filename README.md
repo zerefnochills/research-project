@@ -15,7 +15,7 @@ the simulated resource economy.
 > The project name is not final. `EMB–001` is the temporary identifier. All branding lives in
 > [`config/brand.json`](config/brand.json); renaming the project means editing that file.
 
-## Status (v0.1.0)
+## Status (v0.4.0)
 
 | Phase | State |
 |---|---|
@@ -25,6 +25,7 @@ the simulated resource economy.
 | 4 Research — universes A–F, headless replicates, statistics, comparisons, exports, withdrawal | **done** (first replicated synthetic run included) |
 | 5 Archive — family trees, ancestral comparison, checkpoints, historic populations, replay verification, branching | **done** (core) |
 | 6 Public release — deployment config, security fundamentals, accessibility | **partial** — see [ROADMAP.md](ROADMAP.md) |
+| Extras — pixel theme, emergent species, life stages, **Life Story** game (`/story`, scripted and labelled, not research data) | **done** |
 
 See [CHANGELOG.md](CHANGELOG.md) for what is implemented and tested, and the "Known
 limitations" sections of [RESEARCH.md](RESEARCH.md) and [ROADMAP.md](ROADMAP.md).

@@ -34,6 +34,8 @@ serving (verified locally), security fundamentals (ARCHITECTURE.md).
 🟡 Docker image and compose **not built** (no Docker daemon in the development environment);
 GitHub Actions CI passes; PostgreSQL configured but untested.
 ✅ Official EMBER logo, favicon; mobile layouts; reduced-motion mode; `/gallery` dev-only.
+✅ Comic-print pixel theme; pixel-sprite organisms with body plans and life stages; emergent
+species census and clumping metric; Life Story game (separate, labelled, client-only).
 ⬜ Persistent/distributed rate limiting, bot mitigation, reverse proxy + TLS guide, observability,
 screen-reader alternative for the observatory, legal review of consent text, data-retention policy.
 
@@ -46,6 +48,10 @@ screen-reader alternative for the observatory, legal review of consent text, dat
   heavier at 5000).
 - Checkpoint retention thins old periodic checkpoints, so very old history becomes coarse.
 - The logo is a raster (PNG) taken from the supplied image; an SVG master would render sharper.
+- The species threshold (0.15) is a reporting choice tuned on default settings; its sensitivity
+  has not yet been studied across seeds and configurations.
+- Life Story balance (birth, death and food rates) is tuned by eye on a few seeds; some worlds
+  overhunt their animals or stall before villages.
 - Replays are CPU-bound on the server (≈ one tick of engine time per replayed tick).
 
 ## Next steps (suggested order)

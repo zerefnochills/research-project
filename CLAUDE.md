@@ -30,14 +30,16 @@ emb-sim bench --sizes 100 500 1000 5000
 
 - Engine step: `simulation/emb_sim/world.py::World.step`
 - Genes: `simulation/emb_sim/genome.py::GENES` (regenerate the GENETICS.md table if changed)
-- Phenotype → geometry: `frontend/src/lib/specimen.ts` (shared by all renderers)
+- Phenotype → pixel sprite: `frontend/src/lib/pixelSprite.ts` (shared by all renderers)
+- Species census: `simulation/emb_sim/species.py` (a measurement; must stay RNG-free)
+- Life Story game: `frontend/src/story/` (scripted, client-only; keep it labelled and apart from research data)
 - API: `backend/emb_api/main.py` (public), `admin.py` (token), `participation.py` (trials)
 - Tests that guard integrity: `tests/simulation/test_world.py`, `test_experiment.py`, `tests/backend/test_api.py`
 
 ## Conventions
 
 Python: NumPy vectorised, no per-organism Python loops in the tick except record creation.
-TypeScript: strict, no `any` in new code. UI: follow DESIGN.md tokens; no new accent colours.
+TypeScript: strict, no `any` in new code. UI: follow DESIGN.md tokens (the comic-print ink palette); no colours outside it.
 Copy: plain language for the public (DESIGN.md “Writing for everyone”); new technical words get a
 `<Term>` and a glossary entry; new pages get a tour in `src/lib/tours.ts`.
 Commit messages end with the attribution lines given by the environment.

@@ -15,7 +15,7 @@ export function GenomeBars({ genome, genes, category, highlight = [] }: { genome
             <div className="relative h-[9px] border hairline">
               {g.kind === 'circular'
                 ? <div className="absolute top-0 h-full w-[3px]" style={{ left: `calc(${f * 100}% - 1px)`, background: `hsl(${v * 360},60%,60%)` }} />
-                : <div className="h-full bg-[#3a3a37]" style={{ width: `${Math.max(1, f * 100)}%` }} />}
+                : <div className="h-full bg-[#4B3A75]" style={{ width: `${Math.max(1, f * 100)}%` }} />}
             </div>
             <span className="mono text-right text-[11px]">{fmt(v)}</span>
           </div>
@@ -34,20 +34,20 @@ export function BrainView({ w, live }: { w: Brain; live?: { inputs: number[]; hi
   const ys = (n: number) => Array.from({ length: n }, (_, i) => 18 + (i + 0.5) * ((H - 36) / n))
   const yi = ys(w.inputs.length), yh = ys(w.hidden), yo = ys(w.outputs.length)
   const node = (x: number, y: number, a: number | undefined, key: string) => (
-    <circle key={key} cx={x} cy={y} r={6} stroke="#8B8B86" strokeWidth={0.6}
+    <circle key={key} cx={x} cy={y} r={6} stroke="#A99BC9" strokeWidth={0.6}
       fill={a === undefined ? '#111' : a >= 0 ? `rgba(255,90,31,${Math.min(1, Math.abs(a))})` : `rgba(241,240,235,${Math.min(1, Math.abs(a)) * 0.8})`} />
   )
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full max-w-[640px]" role="img" aria-label="Neural controller">
       {w.W1.map((row, h) => row.map((wt, i) => (
-        <line key={`a${h}-${i}`} x1={col[0]} y1={yi[i]} x2={col[1]} y2={yh[h]} stroke={wt > 0 ? '#FF5A1F' : '#8B8B86'} strokeOpacity={Math.min(0.7, Math.abs(wt) / 3)} strokeWidth={Math.min(2.2, Math.abs(wt))} />
+        <line key={`a${h}-${i}`} x1={col[0]} y1={yi[i]} x2={col[1]} y2={yh[h]} stroke={wt > 0 ? '#FF2E88' : '#A99BC9'} strokeOpacity={Math.min(0.7, Math.abs(wt) / 3)} strokeWidth={Math.min(2.2, Math.abs(wt))} />
       )))}
       {w.W2.map((row, o) => row.map((wt, h) => (
-        <line key={`b${o}-${h}`} x1={col[1]} y1={yh[h]} x2={col[2]} y2={yo[o]} stroke={wt > 0 ? '#FF5A1F' : '#8B8B86'} strokeOpacity={Math.min(0.7, Math.abs(wt) / 3)} strokeWidth={Math.min(2.2, Math.abs(wt))} />
+        <line key={`b${o}-${h}`} x1={col[1]} y1={yh[h]} x2={col[2]} y2={yo[o]} stroke={wt > 0 ? '#FF2E88' : '#A99BC9'} strokeOpacity={Math.min(0.7, Math.abs(wt) / 3)} strokeWidth={Math.min(2.2, Math.abs(wt))} />
       )))}
-      {yi.map((y, i) => <g key={`i${i}`}>{node(col[0], y, live?.inputs[i], `ni${i}`)}<text x={col[0] - 12} y={y + 3} fontSize={9} textAnchor="end" fill="#8B8B86" fontFamily="var(--font-mono)">{w.inputs[i].replace(/_/g, ' ')}</text></g>)}
+      {yi.map((y, i) => <g key={`i${i}`}>{node(col[0], y, live?.inputs[i], `ni${i}`)}<text x={col[0] - 12} y={y + 3} fontSize={9} textAnchor="end" fill="#A99BC9" fontFamily="var(--font-mono)">{w.inputs[i].replace(/_/g, ' ')}</text></g>)}
       {yh.map((y, i) => node(col[1], y, live?.hidden[i], `nh${i}`))}
-      {yo.map((y, i) => <g key={`o${i}`}>{node(col[2], y, live?.outputs[i], `no${i}`)}<text x={col[2] + 12} y={y + 3} fontSize={10} fill="#F1F0EB" fontFamily="var(--font-mono)">{w.outputs[i]} {live ? fmt(live.outputs[i], 2) : ''}</text></g>)}
+      {yo.map((y, i) => <g key={`o${i}`}>{node(col[2], y, live?.outputs[i], `no${i}`)}<text x={col[2] + 12} y={y + 3} fontSize={10} fill="#FFF6E5" fontFamily="var(--font-mono)">{w.outputs[i]} {live ? fmt(live.outputs[i], 2) : ''}</text></g>)}
     </svg>
   )
 }

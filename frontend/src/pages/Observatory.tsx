@@ -2,18 +2,22 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Sparkline } from '../components/Chart'
 import { Nav } from '../components/Nav'
+import { SpeciesPanel } from '../components/SpeciesPanel'
 import { SpecimenCanvas } from '../components/SpecimenCanvas'
 import { Term } from '../components/Term'
 import { WorldView } from '../components/WorldView'
 import { api, fmt } from '../lib/api'
 import { plainEvent } from '../lib/events'
+import { speciesName, stageOf, type Stage } from '../lib/pixelSprite'
 import type { WorldRenderer } from '../lib/pixiWorld'
 import type { SimStream } from '../lib/stream'
 import type { ArchiveEvent, HostInfo, Phenotype } from '../lib/types'
 import { useUi } from '../store/ui'
 
+const STAGE_WORD: Record<Stage, string> = { baby: 'young', adult: 'adult', elder: 'elder' }
+
 interface OrgDetail {
-  state: { alive: boolean; age: number; energy: number; max_energy: number; generation: number; offspring: number; parent: number; times_selected: number; speed?: number }
+  state: { alive: boolean; age: number; energy: number; max_energy: number; generation: number; offspring: number; parent: number; times_selected: number; birth_tick: number; species?: number; speed?: number }
   phenotype: Phenotype
 }
 
@@ -61,7 +65,7 @@ function Feed({ universe, now }: { universe: string; now?: number }) {
   )
 }
 
-const PANEL = 'rounded-xl border hairline bg-bg/85 p-4 backdrop-blur-[3px]'
+const PANEL = 'panel bg-bg/90 p-4'
 
 export default function Observatory() {
   const ui = useUi()
@@ -103,7 +107,9 @@ export default function Observatory() {
       useUi.setState({ running: h.running, speed: h.speed })
     }).catch(() => {})
 
-  const pheno = detail?.phenotype ?? (ui.selected !== null ? renderer?.s.appearance.get(ui.selected) : undefined)
+  const live = ui.selected !== null ? renderer?.s.appearance.get(ui.selected) : undefined
+  const pheno = detail?.phenotype ?? live
+  const stage = live && detail?.state.alive ? stageOf(live, detail.state.birth_tick + detail.state.age) : null
   const series = (k: string) => ui.rows.map((r) => Number(r[k]))
   const universes = hosts.flatMap((h) => h.universes.map((u) => ({ ...u, host: h })))
   const current = universes.find((u) => u.key === ui.universe)
@@ -157,14 +163,18 @@ export default function Observatory() {
         </div>
         <details className="group">
           <summary className="cursor-pointer list-none text-[13px] font-medium [&::-webkit-details-marker]:hidden">What am I looking at? <span className="text-dim group-open:hidden">Show</span></summary>
-          <ul className="mt-2 space-y-1.5 text-[12.5px] leading-snug text-[#c9c8c2]">
-            <li><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#e0699b] align-middle" />Coloured shapes are creatures. Zoom in to see their full form.</li>
-            <li><span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-[#b8a27a] align-middle" />Pale specks are food. It regrows in rich patches.</li>
+          <ul className="mt-2 space-y-1.5 text-[12.5px] leading-snug text-[#E3D9F5]">
+            <li><span className="mr-1.5 inline-block h-2 w-2 bg-accent align-middle" />Coloured pixels are creatures. Zoom in to see their body: drifters, crawlers, gliders, walkers, stars and bells.</li>
+            <li>Small ones are babies (too young to have offspring); faded ones are elders near the end of their lifespan.</li>
+            <li><span className="mr-1.5 inline-block h-1.5 w-1.5 bg-lime align-middle" />Green specks are food. It regrows in rich patches.</li>
             <li>A glow means the creature carries luminous <Term k="ornament">ornaments</Term>.</li>
             <li>“Families” colours creatures by the founder they descend from.</li>
           </ul>
           <p className="label mt-2">Drag to move, scroll or pinch to zoom, click a creature to follow it.</p>
         </details>
+        <div className="border-t-2 border-line pt-3" data-tour="species">
+          <SpeciesPanel universe={ui.universe} onPick={(id) => { ui.setSelected(id); ui.setFollow(true) }} />
+        </div>
       </div>
 
       {/* population statistics */}
@@ -174,7 +184,7 @@ export default function Observatory() {
           <span className={`label ${ui.status === 'open' ? '!text-accent' : ''}`}>{ui.status === 'open' ? '● live' : ui.status}</span>
         </div>
         <Stat k="Creatures alive" v={last?.population} term="organism" />
-        <Sparkline values={series('population')} width={252} color="#FF5A1F" />
+        <Sparkline values={series('population')} width={252} color="#FF2E88" />
         <Stat k="Born / died just now" v={last ? `${last.births} / ${last.deaths}` : null} term="reproduction" />
         <Stat k="Food on the map" v={last?.food_count} term="food" />
         <Stat k="Longest family line" v={last?.max_generation !== undefined ? `${last.max_generation} generations` : null} term="generation" />
@@ -187,7 +197,7 @@ export default function Observatory() {
 
       {/* time controls (local sandbox only) */}
       {isSandbox && publicControl && (
-        <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full border hairline bg-bg/85 p-1.5 md:bottom-5" data-tour="time" role="group" aria-label="Time controls">
+        <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 border-2 border-ink bg-bg/90 p-1.5 md:bottom-5" data-tour="time" role="group" aria-label="Time controls">
           <button className="btn !py-1" onClick={() => control(ui.running ? 'pause' : 'resume')}>{ui.running ? 'Pause' : 'Play'}</button>
           {[0.5, 1, 2, 4, 8].map((s) => (
             <button key={s} className={`btn !px-3 !py-1 ${ui.speed === s ? 'btn-accent' : ''}`} onClick={() => control('speed', s)} aria-label={`Speed ${s} times`}>{s}×</button>
@@ -197,21 +207,22 @@ export default function Observatory() {
 
       {/* selected organism */}
       {ui.selected !== null && (
-        <aside className="absolute inset-x-3 bottom-16 z-10 max-h-[70%] overflow-auto rounded-xl border hairline bg-bg/92 p-5 md:inset-x-auto md:bottom-5 md:right-5 md:max-h-none md:w-80" data-testid="selected-panel">
+        <aside className="absolute inset-x-3 bottom-16 z-10 max-h-[70%] overflow-auto panel panel-pink bg-bg/95 p-5 md:inset-x-auto md:bottom-5 md:right-5 md:max-h-none md:w-80" data-testid="selected-panel">
           <div className="flex items-start justify-between">
             <div>
               <div className="label">You are watching</div>
               <div className="text-[20px] font-medium">Creature <span className="mono">#{ui.selected}</span></div>
+              {live?.species !== undefined && <div className="text-[13px] text-cyan">{speciesName(live.species)} <span className="text-dim">(species #{live.species})</span>{stage ? ` · ${STAGE_WORD[stage]}` : ''}</div>}
             </div>
             <button className="btn !px-3 !py-1" onClick={() => ui.setSelected(null)} aria-label="Stop watching this creature">Close</button>
           </div>
-          {pheno && <div className="my-2 flex justify-center"><SpecimenCanvas p={pheno} size={180} /></div>}
+          {pheno && <div className="my-2 flex justify-center"><SpecimenCanvas p={pheno} size={180} stage={stage ?? 'adult'} /></div>}
           {detail && (
             <>
               {detail.state.alive ? (
                 <div className="mb-3">
                   <div className="flex justify-between text-[12.5px]"><Term k="energy">Energy</Term><span className="mono">{Math.round(energyFrac * 100)}%</span></div>
-                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-accent transition-[width] duration-700" style={{ width: `${Math.max(2, energyFrac * 100)}%` }} /></div>
+                  <div className="mt-1 h-2.5 overflow-hidden border-2 border-ink bg-line"><div className="h-full bg-lime transition-[width] duration-700" style={{ width: `${Math.max(2, energyFrac * 100)}%` }} /></div>
                   <div className="label mt-1">{energyFrac < 0.2 ? 'Running low: it needs to find food soon.' : energyFrac > 0.75 ? 'Well fed.' : 'Doing fine.'}</div>
                 </div>
               ) : <p className="mb-3 text-[13px] text-accent">This creature has died.</p>}

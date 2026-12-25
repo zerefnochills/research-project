@@ -1,22 +1,22 @@
 import { useEffect, useRef } from 'react'
-import { drawSpecimen } from '../lib/canvasDraw'
-import { buildSpecimen } from '../lib/specimen'
+import { drawSprite, pixelSprite, PX_PER_SIZE, type Stage } from '../lib/pixelSprite'
 import type { Phenotype } from '../lib/types'
 import { useUi } from '../store/ui'
 
 interface Props {
   p: Phenotype
-  /** pixels per world unit; if omitted the specimen is fitted to the canvas */
-  scale?: number
   size?: number
-  heading?: number
+  /** screen pixels per world unit (keeps true relative sizes when comparing organisms); fitted if omitted */
+  scale?: number
+  /** life stage to draw (defaults to adult) */
+  stage?: Stage
   animate?: boolean
   className?: string
   label?: string
 }
 
-/** A single organism rendered with Canvas2D from its phenotype. */
-export function SpecimenCanvas({ p, scale, size = 160, heading = -Math.PI / 2, animate: animateProp = true, className, label }: Props) {
+/** A single organism as a pixel sprite, scaled by whole pixels to fit the canvas. */
+export function SpecimenCanvas({ p, size = 160, scale, stage = 'adult', animate: animateProp = true, className, label }: Props) {
   const animate = animateProp && !useUi((s) => s.reduceMotion)
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
@@ -26,20 +26,24 @@ export function SpecimenCanvas({ p, scale, size = 160, heading = -Math.PI / 2, a
     c.width = size * dpr
     c.height = size * dpr
     const ctx = c.getContext('2d')!
-    const extent = buildSpecimen(p, 0).extent
-    const k = scale ?? (size * 0.44) / (extent * p.size)
-    const phase = ((p.id ?? 0) * 0.618) % 1 * 6.283
-    let raf = 0
-    const t0 = performance.now()
+    const base = pixelSprite(p, stage, 0)
+    const px = scale
+      ? Math.max(1, Math.round((scale * p.size * dpr) / PX_PER_SIZE))
+      : Math.max(1, Math.floor((size * dpr * 0.82) / Math.max(base.w, base.h)))
+    let frame = -1, raf = 0
+    const t0 = performance.now() + ((p.id ?? 0) % 7) * 90
     const draw = () => {
-      const t = animate ? (performance.now() - t0) / 1000 + phase : phase
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.clearRect(0, 0, size, size)
-      drawSpecimen(ctx, p, size / 2, size / 2, k, heading, t)
+      const f = animate ? Math.floor((performance.now() - t0) / 320) % 2 : 0
+      if (f !== frame) {
+        frame = f
+        ctx.clearRect(0, 0, c.width, c.height)
+        // a little hop on the second frame, like a pixel idle animation
+        drawSprite(ctx, pixelSprite(p, stage, f), c.width / 2, c.height / 2 - (f ? px : 0), px)
+      }
       if (animate) raf = requestAnimationFrame(draw)
     }
     draw()
     return () => cancelAnimationFrame(raf)
-  }, [p, scale, size, heading, animate])
+  }, [p, size, scale, stage, animate])
   return <canvas ref={ref} style={{ width: size, height: size }} className={className} role="img" aria-label={label ?? `Organism ${p.id ?? ''}`} />
 }

@@ -8,7 +8,7 @@ import { SpecimenCanvas } from '../components/SpecimenCanvas'
 import { api, fmt } from '../lib/api'
 import { plainEvent } from '../lib/events'
 import { Term } from '../components/Term'
-import { drawSpecimen } from '../lib/canvasDraw'
+import { drawSprite, pixelSprite, PX_PER_SIZE } from '../lib/pixelSprite'
 import type { ArchiveEvent, HostInfo, MetricRow, Phenotype } from '../lib/types'
 
 const METRIC_LABELS: Record<string, string> = {
@@ -17,10 +17,11 @@ const METRIC_LABELS: Record<string, string> = {
   g_ornament_size_mean: 'Ornament size (average)', g_body_symmetry_mean: 'Symmetry (average)', g_glow_intensity_mean: 'Glow (average)',
   g_saturation_mean: 'Colour intensity (average)', g_pattern_complexity_mean: 'Pattern detail (average)', g_primary_hue_R: 'Agreement on main colour',
   g_size_mean: 'Body size (average)', g_max_speed_mean: 'Top speed (average)', g_vision_range_mean: 'Sight range (average)', allocated: 'Energy given by choices',
+  species_count: 'Species alive', dominant_species_share: 'Share of the biggest species', clumping: 'Clumping (1 = scattered at random)',
 }
 const mlabel = (m: string) => METRIC_LABELS[m] ?? m
 
-const METRICS = ['population', 'genetic_diversity', 'morphological_diversity', 'effective_lineages', 'foraging_efficiency',
+const METRICS = ['population', 'species_count', 'dominant_species_share', 'clumping', 'genetic_diversity', 'morphological_diversity', 'effective_lineages', 'foraging_efficiency',
   'mean_generation', 'g_ornament_size_mean', 'g_body_symmetry_mean', 'g_glow_intensity_mean', 'g_saturation_mean',
   'g_pattern_complexity_mean', 'g_primary_hue_R', 'g_size_mean', 'g_max_speed_mean', 'g_vision_range_mean', 'allocated']
 
@@ -36,10 +37,13 @@ function HistoricFrame({ snap }: { snap: HistoryPop }) {
     c.width = W * dpr; c.height = H * dpr; c.style.height = `${H}px`
     const ctx = c.getContext('2d')!
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    ctx.fillStyle = '#0b0b0b'
+    ctx.fillStyle = '#0B0618'
     ctx.fillRect(0, 0, W, H)
     const k = W / snap.width
-    for (const o of snap.organisms) drawSpecimen(ctx, o.phenotype, o.x * k, o.y * k, k * 1.6, o.heading, 0)
+    for (const o of snap.organisms) {
+      const spr = pixelSprite(o.phenotype)
+      drawSprite(ctx, spr, o.x * k, o.y * k, Math.max(1, Math.round((k * 1.6 * o.phenotype.size) / PX_PER_SIZE)), Math.cos(o.heading) < 0)
+    }
   }, [snap])
   return <canvas ref={ref} className="w-full border hairline" />
 }
@@ -106,7 +110,7 @@ export default function Archive() {
           <div>
             <p className="kicker">History</p>
             <h1 className="display mt-2 text-5xl md:text-7xl">Go back in time</h1>
-            <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-[#c9c8c2]">Every moment of each world is recorded. Scrub the timeline, look at the whole world as it was, replay it, and follow families across generations. Milestones are triggered by measured numbers, never written by hand.</p>
+            <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-[#E3D9F5]">Every moment of each world is recorded. Scrub the timeline, look at the whole world as it was, replay it, and follow families across generations. Milestones are triggered by measured numbers, never written by hand.</p>
           </div>
           <label><span className="text-[13px] font-medium">Which world</span><br />
             <select value={key} onChange={(e) => setKey(e.target.value)} className="mt-1.5 rounded-lg">
@@ -123,14 +127,14 @@ export default function Archive() {
               <select className="rounded-lg" value={metric} onChange={(e) => setMetric(e.target.value)}>{METRICS.map((m) => <option key={m} value={m}>{mlabel(m)}</option>)}</select>
               <span className="label">Orange lines are milestones. Click the chart to jump to the nearest <Term k="checkpoint">save point</Term>.</span>
             </div>
-            <LineChart height={200} series={[{ name: metric, color: '#F1F0EB', points: rows.map((r) => [r.tick, Number(r[metric])]) }]} markers={markers}
+            <LineChart height={200} series={[{ name: metric, color: '#FFF6E5', points: rows.map((r) => [r.tick, Number(r[metric])]) }]} markers={markers}
               cursor={checkpoints[cpIndex] ?? null}
               onScrub={(x) => { if (checkpoints.length) setCpIndex(checkpoints.reduce((b, t, i) => (Math.abs(t - x) < Math.abs(checkpoints[b] - x) ? i : b), 0)) }} />
             </div>
             <div data-tour="snapshot">
               <div className="flex flex-wrap items-center gap-4">
                 <span className="text-[13px] font-medium">The world at</span>
-                <input type="range" min={0} max={Math.max(0, checkpoints.length - 1)} value={cpIndex} onChange={(e) => setCpIndex(Number(e.target.value))} className="min-w-40 flex-1 accent-[#FF5A1F]" aria-label="Checkpoint" />
+                <input type="range" min={0} max={Math.max(0, checkpoints.length - 1)} value={cpIndex} onChange={(e) => setCpIndex(Number(e.target.value))} className="min-w-40 flex-1 accent-[#FF2E88]" aria-label="Checkpoint" />
                 <span className="text-[13px]">tick <span className="mono">{fmt(checkpoints[cpIndex])}</span>{snap ? `, ${snap.population} creatures` : ''}</span>
                 <button className="btn btn-accent" disabled={!snap} onClick={() => setReplayAt(replayAt === null ? checkpoints[cpIndex] : null)}>
                   {replayAt === null ? 'Replay from here' : 'Back to snapshot'}
@@ -154,7 +158,7 @@ export default function Archive() {
                     <span className="absolute -left-[3px] top-4 h-[5px] w-[5px] rounded-full bg-accent" />
                     <div className="label">tick <span className="mono">{fmt(e.tick)}</span></div>
                     <div className="text-[14px]">{pe.title}</div>
-                    <div className="text-[13px] leading-snug text-[#c9c8c2]">{pe.detail}</div>
+                    <div className="text-[13px] leading-snug text-[#E3D9F5]">{pe.detail}</div>
                     {pe.technical !== pe.detail && <div className="mt-0.5 text-[11.5px] text-dim">Measured: {pe.technical}</div>}
                   </li>
                 )

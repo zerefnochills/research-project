@@ -2,23 +2,35 @@
 
 ## Identity
 
-EMBER's work should read as a scientific instrument, a quiet art installation and a research
-publication at once. The simulation dominates; interface chrome stays thin.
+EMBER's work should read as a scientific instrument and a living comic book at once: a pixel-art
+world printed in loud inks. The look borrows the *language* of comic print (halftone dots,
+slightly misregistered colour plates, hard offset shadows, thick ink outlines), as popularised by
+recent multiverse comic films, without copying any characters, logos or artwork.
 
 | token | value | use |
 |---|---|---|
-| background | `#090909` | page, canvases |
-| surface | `#111111` | inputs, elevated panels |
-| ink | `#F1F0EB` | primary text |
-| dim | `#8B8B86` | secondary text, labels |
-| accent | `#FF5A1F` | single accent: live state, selection, active controls, hypotheses IDs |
-| line | `#292929` | hairlines |
+| bg | `#0B0618` | night ink: page, world background |
+| surface | `#170C2E` | panels, inputs |
+| ink | `#FFF6E5` | paper: primary text, panel outlines |
+| soft | `#E3D9F5` | body copy on dark |
+| dim | `#A99BC9` | secondary text, labels |
+| line | `#3A2A5E` | rules, tracks |
+| accent | `#FF2E88` | hot pink: primary actions, live state, selection |
+| cyan | `#19E3FF` | hover, links, second ink of the misregistered display type |
+| yellow | `#FFE14D` | kickers, stickers, selection brackets |
+| violet | `#8B5CFF` | default panel and button shadow |
+| lime | `#A6FF3A` | food, energy bars, births |
+| orange | `#FF5A1F` | EMBER orange, kept for fire and warm details |
 
-Typography: display — *DAMN Regular* when a licensed file is supplied (place
-`frontend/public/fonts/DAMN-Regular.woff2`, uncomment the `@font-face` in `src/styles.css`),
-otherwise **Barlow Condensed Light** (OFL). Body and labels — **Geist** (OFL), sentence case.
-Numbers — **Geist Mono** (tabular), and only for numbers.
-Fonts are bundled via Fontsource; no external font requests.
+Typography: **Pixelify Sans** (OFL) for display and body; **VT323** (OFL) for numbers. Both
+bundled via Fontsource, no external font requests. Ligatures are off (Pixelify's “fi” ligature
+reads as “A”). Display headings carry the misregistration: cyan and pink copies offset 3 px.
+
+Pixel rules: no rounded corners anywhere (enforced globally), 2 px borders, canvases and images
+use `image-rendering: pixelated`, SVG uses crisp edges, buttons drop a hard 4 px offset shadow and
+press into it. Panels (`.panel`) are outlined in ink with a 6 px offset shadow in a second ink
+(violet by default, `.panel-pink`, `.panel-cyan`, `.panel-yellow`). The page background is a faint
+two-colour halftone over an 8 px lattice. `.sticker` is a tilted yellow label for loud notices.
 
 Logo: the official EMBER mark, supplied by EMBER (`brand/ember-logo-source.png`, unmodified).
 `frontend/public/brand/ember-mark.png` is the same artwork cropped and converted to off-white
@@ -28,10 +40,9 @@ the dark surfaces; `favicon.png`/`apple-touch-icon.png` place it on a #090909 ti
 Never redraw, recolour with the accent, or animate the mark. A vector (SVG) master from EMBER
 would be preferable to the raster source.
 
-Rules: no cards-for-everything, no gradients beyond the landing vignette, no glassmorphism,
-hairline rules, generous space. Interactive controls are pill-shaped; floating panels and grouped
-content use a 12–16 px radius; charts and the world view stay square. Labels are sentence case in
-the body face (12.5 px+), never tracked-out capitals.
+Rules: the simulation stays the hero; panels float over it. Labels are sentence case, never
+tracked-out capitals (stickers excepted). Chart series use the inks: A dim, B pink, C cyan, D
+yellow, E lime; withdrawal forks use pale tints of their parent's ink.
 
 ## Writing for everyone
 
@@ -62,31 +73,51 @@ The audience is the general public, not only researchers.
 
 ## Organism visual language
 
-Microscopic aquatic forms: translucent membranes with an inner membrane, nucleus and nucleolus,
-pigment patterns clipped inside the body, trailing filaments, frontal ornaments with bulbs,
-photophores and an optional halo. Colour is HSL-derived from genes, with lightness bounded so
-nothing becomes neon-saturated white. Movement is slow and fluid (drag-dominated physics).
+Pixel creatures, drawn by `lib/pixelSprite.ts` straight from the phenotype. Every pixel is a pure
+function of genes, so relatives look alike and species read as families of shapes.
+
+- **Body plan** is a coarse class of the genome: *drifter* (cell-like), *crawler* (segmented,
+  elongation > 0.7 with few appendages), *glider* (fish-like, elongation > 0.5), *walker*
+  (6+ appendages: legs), *radial* (radial symmetry ≥ 5: a star), *bell* (radial ≥ 6 with 5+
+  appendages: a jelly). These are drawing categories, not simulated anatomy.
+- Primary hue fills the body, secondary hue draws the pattern (stripes, spots, rings, a back
+  band), bioluminescence places glowing pixels, ornaments become crests, transparency becomes a
+  dither, and every sprite gets a dark outline in its own hue.
+- **Life stage**: *young* (age below the engine's maturity age, so it cannot reproduce yet) is
+  drawn at 62% size with big eyes; *elder* (the last 20% of its genetic lifespan,
+  `observation.elder_fraction`) is desaturated. Stage is computed from real age.
+- Two-frame walk cycle while moving; sprites flip left/right instead of rotating.
 
 Principles:
 
 - **Genome only.** Everything visible derives from genes (GENETICS.md). Nothing is hand-assigned.
 - **No status signalling.** Rare or successful organisms are not drawn differently.
-- **Consistency.** One geometry module (`lib/specimen.ts`) feeds WebGL and Canvas2D views.
-- **Comparability.** In comparisons (chamber, ancestry strips) organisms share one magnification and heading.
+- **Consistency.** One sprite module feeds the WebGL world, the specimen canvases and snapshots.
+- **Comparability.** In comparisons (chamber, ancestry strips) organisms share one magnification.
 
 ## Level of detail (observatory)
 
 | zoom | representation |
 |---|---|
-| on-screen radius < 3.2 px | soft tinted dot |
-| mid | cached per-organism texture (rendered once) + additive glow sprite |
-| ≥ 2.6× | live geometry for the 48 nearest organisms (appendage sway, membrane waves, photophores) |
+| on-screen radius < 3.2 px | one square pixel tinted with the primary colour |
+| otherwise | its pixel sprite (body plan, stage, walk frame), nearest-neighbour scaled, plus a stepped glow |
+
+## Life Story (game)
+
+`/story` is a **separate, clearly labelled game** (`src/story/`), not part of the experiment. It
+draws a large side-on world: stepped sky with a day-night cycle, sun, moon, stars, clouds,
+halftone mountains, a sea at each end with waves and a seabed, land of beach, grass, forest and
+hills, then soil, stone (with ore glints and the odd fossil) and bedrock. Life advances through a
+scripted sequence of eras (cells → animals → tribes → nomads → villages); individuals are named,
+pair up, have children, take jobs and die, all by seeded rules so a seed replays the same story.
+It always shows the “STORY MODE · A GAME” sticker and the sentence “Nothing here is research
+data”, and it never talks to the server.
 
 ## Pages
 
 Landing (live world behind the title, five-step explainer, the experiment, where to go, FAQ) ·
-Watch live (Observatory) · Choose (Selection Chamber) · Creature profile (Inspector) ·
-History (Archive) · Research · Lab (admin, not linked). A development-only specimen
+Watch live (Observatory, with a living-species panel) · Choose (Selection Chamber) · Creature
+profile (Inspector) · History (Archive) · Research · Life Story (game) · Lab (admin, not linked). A development-only specimen
 grid lives at `/gallery`; it is excluded from production builds.
 
 Inspector family tree: one row per organism, lifespan drawn as a horizontal line in the organism's

@@ -85,7 +85,7 @@ function inside(p: Phenotype, theta: number, frac: number): [number, number] {
 export function buildSpecimen(p: Phenotype, t = 0): Specimen {
   const c1 = hexToNum(p.primary_rgb)
   const c2 = hexToNum(p.secondary_rgb)
-  const light1 = mix(c1, 0xf1f0eb, 0.35)
+  const light1 = mix(c1, 0xfff6e5, 0.35)
   const light2 = mix(c2, 0xffffff, 0.3)
   const w = pulseOmega(p)
   const a = 1 + 0.8 * p.elongation
@@ -210,7 +210,7 @@ export function buildSpecimen(p: Phenotype, t = 0): Specimen {
     }
   }
 
-  const nucleus: Circle = { x: 0.18 * a - 0.12, y: 0, r: 0.26, color: mix(c2, 0x090909, 0.25), alpha: 0.55 + 0.35 * opacity }
+  const nucleus: Circle = { x: 0.18 * a - 0.12, y: 0, r: 0.26, color: mix(c2, 0x0b0618, 0.25), alpha: 0.55 + 0.35 * opacity }
   const nucleolus: Circle = { x: nucleus.x + 0.04, y: -0.03, r: 0.085, color: light2, alpha: 0.85 }
 
   const photophores: Circle[] = []

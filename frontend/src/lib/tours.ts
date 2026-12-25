@@ -18,6 +18,7 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'feed', title: 'What is happening', body: 'Milestones appear here as they happen: population crashes, recoveries, family lines dying out, new generations.' },
     { target: 'view-panel', title: 'Other worlds', body: 'Switch between worlds here. The research worlds run the actual experiment, side by side.' },
     { target: 'time', title: 'Time controls', body: 'In the public practice world you can pause or speed up time. The research worlds always run at their own pace.' },
+    { target: 'species', title: 'Species', body: 'Creatures with similar genes are grouped into species. New species appear only when part of a group drifts far enough apart; nobody designs them. Click one to find a typical member.' },
   ],
   '/chamber': [
     { title: 'Choosing', body: 'Here you take part in the experiment. You will see four creatures and pick the one you find most beautiful.' },
@@ -40,6 +41,12 @@ export const TOURS: Record<string, TourStep[]> = {
   '/research': [
     { title: 'Research', body: 'This page explains the experiment, what we expect, and what has actually been measured so far.' },
     { target: 'plain', title: 'The short version', body: 'Start here for a plain-language summary. The details below are written for researchers.' },
+  ],
+  '/story': [
+    { target: 'story-label', title: 'This one is a game', body: 'Life Story is a scripted pixel life-simulation for fun. Its eras are a script and its people are invented, so nothing here counts as research data.' },
+    { target: 'story-world', title: 'A whole world', body: 'Sky, sea, land and the ground beneath. Life starts as cells in the sea, then animals, then people who camp, wander and finally build villages.' },
+    { target: 'story-eras', title: 'Eras', body: 'The story moves through five eras as time passes and the population grows.' },
+    { target: 'story-controls', title: 'Your controls', body: 'Pause, speed up, zoom, or start a brand-new world. Click anyone in the world to follow their life.' },
   ],
   '/organism': [
     { title: 'One creature', body: 'Everything known about one creature: how it looks, what it inherited, how its energy changed and who its family is.' },

@@ -92,7 +92,7 @@ export default function Inspector() {
             <h1 className="display text-6xl md:text-7xl">#{id}</h1>
             <div className="mt-2 text-[14px]">{s.alive ? <span className="text-accent">● Alive now</span> : <span className="text-dim">Died at tick {fmt(s.death_tick)}, {s.cause === 'starvation' ? 'after running out of energy' : 'of old age'}</span>}</div>
           </div>
-          <div className="overflow-hidden rounded-2xl border hairline bg-[#0c0c0c] [&_canvas]:!h-auto [&_canvas]:!w-full" data-tour="specimen"><SpecimenCanvas p={{ ...d.phenotype, id: Number(id) }} size={438} /></div>
+          <div className="overflow-hidden rounded-2xl border hairline bg-[#120A24] [&_canvas]:!h-auto [&_canvas]:!w-full" data-tour="specimen"><SpecimenCanvas p={{ ...d.phenotype, id: Number(id) }} size={438} /></div>
           <div>
             <Row k="Generation" v={s.generation} />
             <Row k="Born at tick" v={s.birth_tick} />
@@ -114,7 +114,7 @@ export default function Inspector() {
             {anc.length ? <AncestryStrip items={anc} universe={key} /> : <p className="label">No ancestry recorded.</p>}
           </Section>
           <Section title="Energy over its life" note="measured every 20 ticks">
-            <LineChart height={120} series={[{ name: 'energy', color: '#FF5A1F', points: s.energy_history.map(([t, e]) => [t, e]) }]} />
+            <LineChart height={120} series={[{ name: 'energy', color: '#FF2E88', points: s.energy_history.map(([t, e]) => [t, e]) }]} />
           </Section>
           <div className="grid gap-8 2xl:grid-cols-2" data-tour="genes">
             <Section title="Body genes"><GenomeBars genome={d.genome} genes={d.genes} category="physical" highlight={changed} /></Section>
@@ -141,7 +141,7 @@ export default function Inspector() {
               {[2, 4, 8].map((g) => <button key={g} className={`btn px-2 py-0.5 ${genBelow === g ? 'btn-accent' : ''}`} onClick={() => setGenBelow(g)}>{g}</button>)}
               {desc.length >= 300 && <span className="label normal-case tracking-normal">truncated at 300 descendants</span>}
             </div>
-            <div ref={treeBox} className="max-h-[520px] overflow-auto border hairline bg-[#0c0c0c]">
+            <div ref={treeBox} className="max-h-[520px] overflow-auto border hairline bg-[#120A24]">
               <FamilyTree nodes={treeNodes} focus={Number(id)} universe={key} now={d.tick} width={treeW} />
             </div>
           </Section></div>

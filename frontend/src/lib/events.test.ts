@@ -14,3 +14,11 @@ describe('plainEvent', () => {
     expect(plainEvent(e)).toMatchObject({ title: 'T', detail: 'D' })
   })
 })
+
+describe('speciation', () => {
+  it('names parent and daughter species in plain words', () => {
+    const out = plainEvent({ tick: 500, kind: 'speciation', title: 'New species', detail: 'x', data: { parent: 3, species: 9, size: 7 } })
+    expect(out.title).toBe('A new species appeared')
+    expect(out.detail).toContain('7 creatures')
+  })
+})

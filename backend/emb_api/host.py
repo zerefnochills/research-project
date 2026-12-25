@@ -50,7 +50,9 @@ def appearance(w: World, ids) -> list[dict]:
             continue
         p = phenotype(w.genome[s])
         p.update(id=int(i), founder=int(w.founder[s]), generation=int(w.generation[s]),
-                 vision=float(w.genome[s, IDX["vision_range"]]))
+                 vision=float(w.genome[s, IDX["vision_range"]]), species=int(w.species[s]),
+                 birth_tick=int(w.birth_tick[s]), lifespan=float(w.genome[s, IDX["lifespan"]]),
+                 maturity_age=int(w.cfg.organisms.maturity_age), elder_fraction=float(w.cfg.observation.elder_fraction))
         out.append(p)
     return out
 

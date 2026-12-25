@@ -142,11 +142,46 @@ Recorded every 25 ticks (`emb_sim/metrics.py`). Highlights:
 - morphological diversity (aesthetic genes only), neural diversity (RMS weight distance)
 - founder lineages alive, Shannon entropy, effective number `exp(H)`, dominant lineage share
 - allocations received, mutations per birth, maximum and mean generation depth
+- species alive and the biggest species' share (see Species)
+- clumping: Clark–Evans ratio on the torus, mean nearest-neighbour distance (≤160 sampled
+  organisms, local generator) divided by its expectation `0.5/sqrt(density)` under random
+  scatter. 1 = random, < 1 = clumped, > 1 = evenly spaced. Food patches alone produce clumping;
+  the metric does not by itself show social behaviour.
+
+## Species (a measurement)
+
+`emb_sim/species.py`, parameters in `SpeciesConfig`. Consumes no randomness and changes no
+dynamic state (`test_species_census_is_a_pure_measurement`).
+
+- A newborn inherits its parent's species label.
+- Every `species.interval` ticks (default 250) a census runs. Each species has a centroid in
+  normalised trait space (all 31 physical, aesthetic and behavioural genes; brain weights
+  excluded; hue genes use the short arc and the circular mean). A member farther than
+  `species.threshold` (default 0.15 mean absolute normalised distance) from its centroid is an
+  outlier.
+- Outliers of one species are grouped by leader clustering (lowest id leads). A group of at least
+  `species.min_new_size` (default 3) becomes a new daughter species and a `speciation` event is
+  recorded; smaller groups stay put. Centroids are then reset to their members' mean; a species
+  with no members is marked extinct.
+- At tick 0 the founders are clustered by the same rule with no minimum size.
+
+The threshold was chosen so that random founders start as roughly a hundred clusters (most die
+out as lineages are lost) and genuine divergence occasionally produces new ones; it is a
+reporting choice, not a biological species concept (organisms reproduce asexually, so there is no
+interbreeding test). Names shown in the UI are deterministic made-up labels from the species id.
+
+## Display classifications
+
+`ObservationConfig` (no effect on dynamics). Life stage reported with each organism's appearance:
+*young* while `age < organisms.maturity_age` (it cannot reproduce: an engine rule), *elder* when
+`age > observation.elder_fraction × lifespan` (default 0.8; purely a label, nothing changes in
+the engine at that age), otherwise *adult*.
 
 ## Determinism and replay
 
 A universe is a deterministic function of (config, seed sequences, software version, ordered
 external allocations). Checkpoints store all living state, food, RNG states, ledger, detector
-state and pending allocations (compressed NumPy archive + JSON, no pickle). The Lab can replay
+state, pending allocations, per-organism species labels and the species registry (compressed
+NumPy archive + JSON, no pickle; schema 2). The Lab can replay
 any interval between two checkpoints, re-applying recorded allocations, and compare SHA-256 state
 hashes (`POST /api/admin/replay-verify`; covered by `tests/backend/test_api.py`).

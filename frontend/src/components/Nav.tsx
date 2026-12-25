@@ -9,6 +9,7 @@ const LINKS = [
   ['/chamber', 'Choose', 'Pick the creature you find most beautiful'],
   ['/archive', 'History', 'Go back in time and replay what happened'],
   ['/research', 'Research', 'What the experiment asks and has found'],
+  ['/story', 'Life Story', 'A pixel life-simulation game (not research data)'],
 ]
 
 /** The official EMBER mark (config/brand.json → logoPath); falls back to a text wordmark. */
@@ -48,7 +49,7 @@ export function MotionToggle() {
 
 export function Nav({ transparent = false }: { transparent?: boolean }) {
   const [open, setOpen] = useState(false)
-  const link = ({ isActive }: { isActive: boolean }) => `text-[13.5px] transition-colors hover:text-ink ${isActive ? 'text-accent' : 'text-[#c9c8c2]'}`
+  const link = ({ isActive }: { isActive: boolean }) => `text-[13.5px] transition-colors hover:text-ink ${isActive ? 'text-accent' : 'text-[#E3D9F5]'}`
   return (
     <header className={`relative z-20 border-b ${transparent ? 'border-transparent' : 'hairline bg-bg'}`}>
       <div className="flex h-12 items-center justify-between px-5">

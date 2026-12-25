@@ -1,23 +1,21 @@
 /**
- * WebGL observatory renderer (PixiJS v8).
+ * WebGL observatory renderer (PixiJS v8), pixel-art style.
  *
  * Level of detail:
- *  - far:   a soft tinted dot per organism (zoomed far out)
- *  - mid:   a cached texture rendered once per organism from its specimen
- *  - near:  live geometry redrawn every frame (appendage sway, membrane
- *           waves, photophore flicker) for the organisms nearest the camera
+ *  - far:  a square pixel "dot" per organism, tinted with its colour
+ *  - near: its pixel sprite (lib/pixelSprite.ts), chosen by body plan and life
+ *          stage, with a two-frame walk cycle while it moves. Sprites face left
+ *          or right (flipped, not rotated) as in classic pixel art.
  * The camera wraps around the torus: every entity is drawn at its nearest
  * periodic image relative to the camera centre, so panning is seamless.
  */
 import { Application, Container, Graphics, Sprite, Texture } from 'pixi.js'
 import { lerpAngle, wrapDelta } from './frame'
-import { buildSpecimen, hexToNum, pulseOmega, type Specimen } from './specimen'
+import { pixelSprite, PX_PER_SIZE, stageOf } from './pixelSprite'
+import { hexToNum, pulseOmega } from './specimen'
 import type { SimStream } from './stream'
 import type { Phenotype } from './types'
 
-const TEX_SCALE = 4 // texture pixels per world unit
-const LIVE_LIMIT = 48
-const LIVE_ZOOM = 2.6
 const FAR_PX = 3.2 // below this on-screen body radius, use dots
 
 export interface Overlays { food: boolean; vision: boolean; trail: boolean; lineage: boolean }
@@ -26,40 +24,37 @@ interface Entry {
   p: Phenotype
   sprite: Sprite
   glow: Sprite | null
-  tex: Texture | null
-  live: Graphics | null
   phase: number
-  anchor: [number, number]
 }
 
-export function drawPixi(g: Graphics, s: Specimen): void {
-  g.clear()
-  for (const a of [...s.appendages, ...s.ornaments]) g.poly(a.pts, false).stroke({ width: a.width, color: a.color, alpha: a.alpha, cap: 'round', join: 'round' })
-  for (const b of s.bulbs) g.circle(b.x, b.y, b.r).fill({ color: b.color, alpha: b.alpha })
-  g.poly(s.membrane, true).fill({ color: s.fill.color, alpha: s.fill.alpha })
-  g.poly(s.inner, true).fill({ color: s.innerFill.color, alpha: s.innerFill.alpha })
-  for (const st of s.patternStrokes) g.poly(st.pts, false).stroke({ width: st.width, color: st.color, alpha: st.alpha, cap: 'round' })
-  for (const d of s.patternDots) {
-    if (d.stroke) g.circle(d.x, d.y, d.r).stroke({ width: d.stroke, color: d.color, alpha: d.alpha })
-    else g.circle(d.x, d.y, d.r).fill({ color: d.color, alpha: d.alpha })
-  }
-  g.poly(s.membrane, true).stroke({ width: s.edge.width, color: s.edge.color, alpha: s.edge.alpha })
-  g.circle(s.nucleus.x, s.nucleus.y, s.nucleus.r).fill({ color: s.nucleus.color, alpha: s.nucleus.alpha })
-  g.circle(s.nucleolus.x, s.nucleolus.y, s.nucleolus.r).fill({ color: s.nucleolus.color, alpha: s.nucleolus.alpha })
-  for (const ph of s.photophores) g.circle(ph.x, ph.y, ph.r * 1.6).fill({ color: ph.color, alpha: ph.alpha })
-}
-
-function radialTexture(size = 128, hard = 0): Texture {
+/** A stepped (pixelated) radial texture: concentric square-ish rings, nearest-neighbour sampled. */
+function pixelRadial(size: number, steps: number): Texture {
   const c = document.createElement('canvas')
   c.width = c.height = size
   const ctx = c.getContext('2d')!
-  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
-  g.addColorStop(0, 'rgba(255,255,255,1)')
-  g.addColorStop(hard, 'rgba(255,255,255,0.6)')
-  g.addColorStop(1, 'rgba(255,255,255,0)')
-  ctx.fillStyle = g
-  ctx.fillRect(0, 0, size, size)
-  return Texture.from(c)
+  const img = ctx.createImageData(size, size)
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const d = Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) / (size / 2)
+    const a = d >= 1 ? 0 : Math.ceil((1 - d) * steps) / steps
+    const i = (y * size + x) * 4
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = 255
+    img.data[i + 3] = Math.round(255 * a * a)
+  }
+  ctx.putImageData(img, 0, 0)
+  const t = Texture.from(c)
+  t.source.scaleMode = 'nearest'
+  return t
+}
+
+const texCache = new WeakMap<HTMLCanvasElement, Texture>()
+function canvasTexture(c: HTMLCanvasElement): Texture {
+  let t = texCache.get(c)
+  if (!t) {
+    t = Texture.from(c)
+    t.source.scaleMode = 'nearest'
+    texCache.set(c, t)
+  }
+  return t
 }
 
 function lineageColour(founder: number): number {
@@ -106,15 +101,15 @@ export class WorldRenderer {
   }
 
   async init(): Promise<void> {
-    await this.app.init({ resizeTo: this.el, background: '#090909', antialias: true, resolution: Math.min(window.devicePixelRatio, 2), autoDensity: true, preference: 'webgl' })
+    await this.app.init({ resizeTo: this.el, background: '#0B0618', antialias: false, roundPixels: true, resolution: Math.min(window.devicePixelRatio, 2), autoDensity: true, preference: 'webgl' })
     if (this.destroyed) {
       this.app.destroy(true)
       return
     }
     this.el.appendChild(this.app.canvas)
     this.app.canvas.style.display = 'block'
-    this.glowTex = radialTexture(128)
-    this.dotTex = radialTexture(32, 0.45)
+    this.glowTex = pixelRadial(16, 3)
+    this.dotTex = pixelRadial(4, 1)
     this.glowLayer.blendMode = 'add'
     this.world.addChild(this.foodLayer, this.glowLayer, this.orgLayer, this.overlay)
     this.app.stage.addChild(this.world)
@@ -126,7 +121,6 @@ export class WorldRenderer {
   destroy(): void {
     this.destroyed = true
     if (!this.ready) return
-    for (const e of this.entries.values()) e.tex?.destroy(true)
     this.app.destroy(true, { children: true })
   }
 
@@ -227,29 +221,14 @@ export class WorldRenderer {
       this.glowLayer.addChild(glow)
     }
     this.orgLayer.addChild(sprite)
-    e = { p, sprite, glow, tex: null, live: null, phase: (id * 0.618) % 1 * Math.PI * 2, anchor: [0.5, 0.5] }
+    e = { p, sprite, glow, phase: (id * 0.618) % 1 * Math.PI * 2 }
     this.entries.set(id, e)
     return e
-  }
-
-  private ensureTexture(e: Entry) {
-    if (e.tex) return
-    const g = new Graphics()
-    drawPixi(g, buildSpecimen(e.p, 0))
-    g.scale.set(e.p.size * TEX_SCALE)
-    const wrap = new Container()
-    wrap.addChild(g)
-    const b = wrap.getLocalBounds()
-    e.tex = this.app.renderer.generateTexture({ target: wrap, resolution: 1, antialias: true })
-    e.anchor = [-b.x / b.width, -b.y / b.height]
-    wrap.destroy({ children: true })
   }
 
   private remove(id: number, e: Entry) {
     e.sprite.destroy()
     e.glow?.destroy()
-    e.live?.destroy()
-    e.tex?.destroy(true)
     this.entries.delete(id)
   }
 
@@ -306,8 +285,8 @@ export class WorldRenderer {
     while (this.foodSprites.length < nf) {
       const s = new Sprite(this.dotTex)
       s.anchor.set(0.5)
-      s.tint = 0xb8a27a
-      s.alpha = 0.55
+      s.tint = 0xa6ff3a
+      s.alpha = 0.7
       this.foodLayer.addChild(s)
       this.foodSprites.push(s)
     }
@@ -317,24 +296,17 @@ export class WorldRenderer {
       const dx = wrapDelta(f.food[i * 2] - cx, W), dy = wrapDelta(f.food[i * 2 + 1] - cy, H)
       s.visible = Math.abs(dx) < halfW && Math.abs(dy) < halfH
       s.position.set(cx + dx, cy + dy)
-      s.scale.set(Math.max(2.4, 3 / zoom) / 32)
+      s.scale.set(Math.max(2, 3 / zoom) / 4)
     }
 
     // organisms
     const seen = new Set<number>()
-    const nearest: [number, number][] = []
-    for (const [id, [x, y]] of this.positions) {
-      const dx = wrapDelta(x - cx, W), dy = wrapDelta(y - cy, H)
-      if (Math.abs(dx) < halfW && Math.abs(dy) < halfH) nearest.push([dx * dx + dy * dy, id])
-    }
-    const liveSet = new Set<number>()
-    if (zoom >= LIVE_ZOOM && !this.ambient) {
-      nearest.sort((u, v) => u[0] - v[0])
-      for (const [, id] of nearest.slice(0, LIVE_LIMIT)) liveSet.add(id)
-    }
-    for (const [id, [x, y, h]] of this.positions) {
+    for (let i = 0; i < f.ids.length; i++) {
+      const id = f.ids[i]
+      const pos = this.positions.get(id)
       const p = this.stream.appearance.get(id)
-      if (!p) continue
+      if (!p || !pos) continue
+      const [x, y, h] = pos
       seen.add(id)
       const e = this.entry(id, p)
       const dx = wrapDelta(x - cx, W), dy = wrapDelta(y - cy, H)
@@ -342,45 +314,30 @@ export class WorldRenderer {
       const px = cx + dx, py = cy + dy
       const pulse = 1 + 0.045 * p.pulsation_frequency * Math.sin(t * pulseOmega(p) + e.phase)
       const screenR = p.size * zoom
-      e.sprite.visible = visible && !liveSet.has(id)
-      if (e.sprite.visible) {
+      e.sprite.visible = visible
+      if (visible) {
         if (screenR < FAR_PX) {
           e.sprite.texture = this.dotTex
-          e.sprite.anchor.set(0.5)
           e.sprite.tint = this.overlays.lineage ? lineageColour(p.founder ?? 0) : hexToNum(p.primary_rgb)
-          e.sprite.scale.set((p.size * 2.6) / 32)
-          e.sprite.alpha = 0.9
+          e.sprite.scale.set((p.size * 2.2) / 4)
+          e.sprite.alpha = 1
         } else {
-          this.ensureTexture(e)
-          e.sprite.texture = e.tex!
-          e.sprite.anchor.set(e.anchor[0], e.anchor[1])
+          const moving = f.org[i * 5 + 3] > 0.08
+          const step = this.reduceMotion || !moving ? 0 : Math.floor(t * (3 + 6 * f.org[i * 5 + 3]) + e.phase) % 2
+          const spr = pixelSprite(p, stageOf(p, f.tick), step)
+          e.sprite.texture = canvasTexture(spr.canvas)
           e.sprite.tint = this.overlays.lineage ? lineageColour(p.founder ?? 0) : 0xffffff
-          e.sprite.scale.set(pulse / TEX_SCALE)
+          const k = p.size / PX_PER_SIZE
+          e.sprite.scale.set(Math.cos(h) < 0 ? -k : k, k)
           e.sprite.alpha = 1
         }
-        e.sprite.position.set(px, py)
-        e.sprite.rotation = h
-      }
-      if (liveSet.has(id) && visible) {
-        if (!e.live) {
-          e.live = new Graphics()
-          this.orgLayer.addChild(e.live)
-        }
-        drawPixi(e.live, buildSpecimen(p, t + e.phase))
-        e.live.visible = true
-        e.live.position.set(px, py)
-        e.live.rotation = h
-        e.live.scale.set(p.size)
-        e.live.tint = this.overlays.lineage ? lineageColour(p.founder ?? 0) : 0xffffff
-      } else if (e.live) {
-        e.live.destroy()
-        e.live = null
+        e.sprite.position.set(Math.round(px * zoom) / zoom, Math.round(py * zoom) / zoom)
       }
       if (e.glow) {
         e.glow.visible = visible
         e.glow.position.set(px, py)
         const r = (1.5 + 1.3 * p.glow_intensity) * p.size * pulse
-        e.glow.scale.set((r * 2) / 128)
+        e.glow.scale.set((r * 2) / 16)
         e.glow.alpha = (0.4 * p.glow_intensity + 0.12 * p.bioluminescence) * (0.85 + 0.15 * Math.sin(t * pulseOmega(p) + e.phase))
       }
     }
@@ -406,11 +363,15 @@ export class WorldRenderer {
             if (Math.abs(tx - lx) > W / 2) o.moveTo(tx, ty)
             else o.lineTo(tx, ty)
           }
-          o.stroke({ width: 1 / zoom, color: 0xff5a1f, alpha: 0.45 })
+          o.stroke({ width: 2 / zoom, color: 0x19e3ff, alpha: 0.6 })
         }
-        if (this.overlays.vision && p.vision) o.circle(px, py, p.vision).stroke({ width: 1 / zoom, color: 0xf1f0eb, alpha: 0.18 })
-        const rr = p.size * 2.2 + 6 / zoom
-        o.circle(px, py, rr).stroke({ width: 1.2 / zoom, color: 0xff5a1f, alpha: 0.9 })
+        if (this.overlays.vision && p.vision) o.circle(px, py, p.vision).stroke({ width: 1 / zoom, color: 0xfff6e5, alpha: 0.18 })
+        // pixel selection brackets
+        const rr = p.size * 2 + 6 / zoom, c = Math.max(3 / zoom, rr * 0.35), wdt = 2 / zoom
+        for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+          o.rect(px + sx * rr - (sx > 0 ? wdt : 0), py + sy * rr - (sy > 0 ? wdt : 0), -sx * c, wdt).fill({ color: 0xffe14d })
+          o.rect(px + sx * rr - (sx > 0 ? wdt : 0), py + sy * rr - (sy > 0 ? wdt : 0), wdt, -sy * c).fill({ color: 0xffe14d })
+        }
       } else if (!sp) {
         this.selected = null
         this.onSelect?.(null)

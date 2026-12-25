@@ -55,15 +55,15 @@ export function LineChart({ series, height = 140, label, markers = [], onScrub, 
           const y = ymin + f * (ymax - ymin)
           return (
             <g key={f}>
-              <line x1={pad.l} x2={W - pad.r} y1={Y(y)} y2={Y(y)} stroke="#292929" strokeWidth={0.5} />
-              <text x={pad.l - 6} y={Y(y) + 3} textAnchor="end" fontSize={9} fill="#8B8B86" fontFamily="var(--font-mono)">{fmt(y, 3)}</text>
+              <line x1={pad.l} x2={W - pad.r} y1={Y(y)} y2={Y(y)} stroke="#3A2A5E" strokeWidth={0.5} />
+              <text x={pad.l - 6} y={Y(y) + 3} textAnchor="end" fontSize={9} fill="#A99BC9" fontFamily="var(--font-mono)">{fmt(y, 3)}</text>
             </g>
           )
         })}
-        <text x={pad.l} y={H - 4} fontSize={9} fill="#8B8B86" fontFamily="var(--font-mono)">t {fmt(Math.round(xmin))}</text>
-        <text x={W - pad.r} y={H - 4} fontSize={9} fill="#8B8B86" textAnchor="end" fontFamily="var(--font-mono)">t {fmt(Math.round(xmax))}</text>
+        <text x={pad.l} y={H - 4} fontSize={9} fill="#A99BC9" fontFamily="var(--font-mono)">t {fmt(Math.round(xmin))}</text>
+        <text x={W - pad.r} y={H - 4} fontSize={9} fill="#A99BC9" textAnchor="end" fontFamily="var(--font-mono)">t {fmt(Math.round(xmax))}</text>
         {markers.map((m, i) => (
-          <line key={i} x1={X(m.x)} x2={X(m.x)} y1={pad.t} y2={H - pad.b} stroke="#FF5A1F" strokeOpacity={0.35} strokeWidth={0.7}>
+          <line key={i} x1={X(m.x)} x2={X(m.x)} y1={pad.t} y2={H - pad.b} stroke="#FF2E88" strokeOpacity={0.35} strokeWidth={0.7}>
             <title>{m.label}</title>
           </line>
         ))}
@@ -77,7 +77,7 @@ export function LineChart({ series, height = 140, label, markers = [], onScrub, 
           }
           return <path key={s.name} d={d} fill="none" stroke={s.color} strokeWidth={1.1} vectorEffect="non-scaling-stroke" />
         })}
-        {hx !== null && hx >= xmin && hx <= xmax && <line x1={X(hx)} x2={X(hx)} y1={pad.t} y2={H - pad.b} stroke="#F1F0EB" strokeOpacity={0.3} strokeWidth={0.6} />}
+        {hx !== null && hx >= xmin && hx <= xmax && <line x1={X(hx)} x2={X(hx)} y1={pad.t} y2={H - pad.b} stroke="#FFF6E5" strokeOpacity={0.3} strokeWidth={0.6} />}
       </svg>
       {hx !== null && hover !== null && (
         <div className="mono absolute right-0 top-0 text-[10px] text-dim">
@@ -92,7 +92,7 @@ export function LineChart({ series, height = 140, label, markers = [], onScrub, 
   )
 }
 
-export function Sparkline({ values, width = 120, height = 26, color = '#F1F0EB' }: { values: number[]; width?: number; height?: number; color?: string }) {
+export function Sparkline({ values, width = 120, height = 26, color = '#FFF6E5' }: { values: number[]; width?: number; height?: number; color?: string }) {
   const v = values.filter(Number.isFinite)
   if (v.length < 2) return <svg width={width} height={height} />
   const min = Math.min(...v), max = Math.max(...v)
@@ -101,6 +101,6 @@ export function Sparkline({ values, width = 120, height = 26, color = '#F1F0EB' 
 }
 
 export const SERIES_COLOURS: Record<string, string> = {
-  A: '#8B8B86', B: '#FF5A1F', C: '#5f8fb0', D: '#e0b25c', E: '#7fa58a', S: '#F1F0EB',
-  'F-B': '#ff9a6e', 'F-C': '#9cc0db', 'F-D': '#f0d39c', 'F-E': '#b7d3be',
+  A: '#A99BC9', B: '#FF2E88', C: '#19E3FF', D: '#FFE14D', E: '#A6FF3A', S: '#FFF6E5',
+  'F-B': '#FF8CC0', 'F-C': '#8CF1FF', 'F-D': '#FFF09A', 'F-E': '#D2FF9C',
 }

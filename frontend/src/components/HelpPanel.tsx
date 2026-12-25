@@ -27,7 +27,7 @@ export function HelpPanel() {
   const words = glossaryList().filter((g) => !q || (g.term + g.short).toLowerCase().includes(q.toLowerCase()))
   return (
     <div className="fixed inset-0 z-[85]" role="dialog" aria-modal="true" aria-label="Help">
-      <div className="absolute inset-0 bg-[rgba(9,9,9,.6)]" onClick={() => setOpen(false)} />
+      <div className="absolute inset-0 bg-[rgba(11,6,24,.6)]" onClick={() => setOpen(false)} />
       <aside className="absolute inset-y-0 right-0 flex w-[min(420px,100vw)] flex-col border-l hairline bg-surface">
         <div className="flex items-center justify-between border-b hairline px-6 py-4">
           <h2 className="text-[18px] font-medium">Help</h2>
@@ -39,7 +39,7 @@ export function HelpPanel() {
             <Link to="/#how" className="btn block w-full text-center">How the experiment works</Link>
           </div>
           <div className="mt-4 flex items-center justify-between rounded-lg border hairline px-4 py-3">
-            <span className="text-[13px] text-[#c9c8c2]">Less movement on screen</span>
+            <span className="text-[13px] text-[#E3D9F5]">Less movement on screen</span>
             <MotionToggle />
           </div>
 
@@ -49,7 +49,7 @@ export function HelpPanel() {
             {words.map((g) => (
               <div key={g.term}>
                 <dt className="text-[14px] font-medium">{g.term}</dt>
-                <dd className="mt-0.5 text-[13px] leading-relaxed text-[#c9c8c2]">{g.short}{g.more && <span className="text-dim"> {g.more}</span>}</dd>
+                <dd className="mt-0.5 text-[13px] leading-relaxed text-[#E3D9F5]">{g.short}{g.more && <span className="text-dim"> {g.more}</span>}</dd>
               </div>
             ))}
             {!words.length && <p className="label">No word matches “{q}”.</p>}

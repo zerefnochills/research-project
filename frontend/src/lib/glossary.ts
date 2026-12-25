@@ -14,6 +14,15 @@ export const GLOSSARY: Record<string, Entry> = {
   selection: { term: 'Selection', short: 'Whatever makes some creatures leave more offspring than others. Here it is finding food and, in some worlds, being chosen by people.' },
   'human selection': { term: 'Human selection', short: 'In the human-selection world, the creature a visitor picks as most beautiful gets a fixed gift of energy. That can help it survive and have offspring. Nothing else about it changes.' },
   ornament: { term: 'Ornament', short: 'Decorative features such as glowing spots, frills and patterns. In most worlds they cost energy to maintain, just like in nature.' },
+  species: {
+    term: 'Species',
+    short: 'A group of creatures whose genes are close to each other. Babies belong to their parent\'s species; when part of a species drifts far enough away, it is counted as a new one.',
+    more: 'Measured, not designed: every 250 ticks the simulation checks how far each creature\'s genes are from its species\' average. The names are made-up labels.',
+  },
+  'life stage': {
+    term: 'Life stage',
+    short: 'Young creatures cannot have offspring yet. Elders are in the last fifth of their natural lifespan, which is set by their genes.',
+  },
   lineage: { term: 'Family line', short: 'A creature together with all its descendants. Founder lineages trace back to one of the original creatures.' },
   'founder lineages': { term: 'Family lines left', short: 'How many of the original founders still have living descendants. It can only go down: lines die out, and none are ever added.' },
   'genetic diversity': { term: 'Genetic variety', short: 'How different the living creatures’ genomes are from each other. High means a mixed population; low means they are becoming alike.' },

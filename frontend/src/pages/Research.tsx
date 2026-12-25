@@ -71,20 +71,20 @@ export default function Research() {
       <main className="mx-auto max-w-[1100px] px-6 py-12">
         <div className="label text-accent">{projectLabel} · Study 1</div>
         <h1 className="display mt-3 text-[clamp(56px,8vw,112px)]">{brand.studyTitle}</h1>
-        <p className="mt-6 max-w-2xl text-xl text-[#c9c8c2]">{brand.tagline}</p>
+        <p className="mt-6 max-w-2xl text-xl text-[#E3D9F5]">{brand.tagline}</p>
 
         <section className="mt-12 grid gap-8 rounded-2xl bg-surface p-6 md:grid-cols-3 md:p-8" data-tour="plain">
           <div>
             <h2 className="text-[18px] font-medium">The short version</h2>
-            <p className="mt-2 text-[14.5px] leading-relaxed text-[#c9c8c2]">We want to know whether simulated creatures start to look more beautiful to people when people’s choices help them survive.</p>
+            <p className="mt-2 text-[14.5px] leading-relaxed text-[#E3D9F5]">We want to know whether simulated creatures start to look more beautiful to people when people’s choices help them survive.</p>
           </div>
           <div>
             <h2 className="text-[18px] font-medium">How we test it</h2>
-            <p className="mt-2 text-[14.5px] leading-relaxed text-[#c9c8c2]">Identical worlds run side by side. In one, visitors’ favourites get extra energy. In a <Term k="control">control world</Term>, the same energy goes to random creatures. Only a difference between those two can be credited to human taste.</p>
+            <p className="mt-2 text-[14.5px] leading-relaxed text-[#E3D9F5]">Identical worlds run side by side. In one, visitors’ favourites get extra energy. In a <Term k="control">control world</Term>, the same energy goes to random creatures. Only a difference between those two can be credited to human taste.</p>
           </div>
           <div>
             <h2 className="text-[18px] font-medium">What we know so far</h2>
-            <p className="mt-2 text-[14.5px] leading-relaxed text-[#c9c8c2]">Nothing about human taste yet. A short test with a <Term k="synthetic">computer chooser</Term> showed the measurements work. Human results will appear below once enough people have taken part.</p>
+            <p className="mt-2 text-[14.5px] leading-relaxed text-[#E3D9F5]">Nothing about human taste yet. A short test with a <Term k="synthetic">computer chooser</Term> showed the measurements work. Human results will appear below once enough people have taken part.</p>
           </div>
         </section>
         <p className="mt-6 text-[14px] text-dim">The rest of this page is the full study design, written for researchers.</p>
@@ -112,7 +112,7 @@ export default function Research() {
           <h3>Hypotheses</h3>
         </div>
         <div className="space-y-3">
-          {HYPOTHESES.map(([k, h]) => <div key={k} className="grid grid-cols-[48px_1fr_auto] gap-4 border-t hairline pt-3"><span className="mono text-accent">{k}</span><p className="text-[14px] text-[#c9c8c2]">{h}</p><Badge kind="hypothesis" /></div>)}
+          {HYPOTHESES.map(([k, h]) => <div key={k} className="grid grid-cols-[48px_1fr_auto] gap-4 border-t hairline pt-3"><span className="mono text-accent">{k}</span><p className="text-[14px] text-[#E3D9F5]">{h}</p><Badge kind="hypothesis" /></div>)}
         </div>
 
         <section className="mt-16">

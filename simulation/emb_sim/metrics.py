@@ -69,6 +69,9 @@ def collect(world) -> dict:
     row["founder_entropy"] = H
     row["effective_lineages"] = float(np.exp(H))
     row["dominant_lineage_share"] = float(p.max())
+    _, sc = np.unique(world.species[A], return_counts=True)
+    row["species_count"] = int(len(sc))
+    row["dominant_species_share"] = float(sc.max() / n)
     # diversity on a reproducible subsample
     local = np.random.default_rng(world.tick)
     sub = g if n <= SAMPLE else g[local.choice(n, SAMPLE, replace=False)]
@@ -79,4 +82,14 @@ def collect(world) -> dict:
         w = sub[:, N_TRAITS:]
         dw = np.sqrt(((w[:, None, :] - w[None, :, :]) ** 2).mean(axis=2))
         row["neural_diversity"] = float(dw[iu].mean())
+    # Clark-Evans aggregation ratio on the torus (1 = random scatter, <1 = clumped, >1 = evenly spaced)
+    if n >= 10:
+        W, Hh = world.cfg.world.width, world.cfg.world.height
+        pos = world.pos[A]
+        pick = np.arange(n) if n <= SAMPLE else local.choice(n, SAMPLE, replace=False)
+        d = np.abs(pos[pick, None, :] - pos[None, :, :])
+        d = np.minimum(d, np.array([W, Hh]) - d)
+        r = np.hypot(d[..., 0], d[..., 1])
+        r[np.arange(len(pick)), pick] = np.inf
+        row["clumping"] = float(r.min(axis=1).mean() / (0.5 / np.sqrt(n / (W * Hh))))
     return row

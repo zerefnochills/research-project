@@ -39,7 +39,7 @@ LEDGER_KEYS = [
 ORG_ARRAYS = [
     "alive", "ids", "parent", "founder", "generation", "birth_tick", "pos", "heading", "speed",
     "energy", "genome", "prev_out", "turn_state", "offspring", "distance", "food_energy",
-    "alloc_energy", "times_selected", "mutations", "last_in", "last_hidden", "hist",
+    "alloc_energy", "times_selected", "mutations", "last_in", "last_hidden", "hist", "species",
 ]
 
 
@@ -84,6 +84,9 @@ class World:
         self.last_in = np.zeros((C, brainmod.N_INPUTS), np.float32)
         self.last_hidden = np.zeros((C, cfg.brain.hidden), np.float32)
         self.hist = np.zeros((C, H), np.float32)
+        self.species = np.zeros(C, np.int64)
+        self.species_info: dict[str, dict] = {}
+        self.next_species = 1
         self.hist_ticks = np.full(H, -1, np.int64)
         self.hist_ptr = 0
         # food
@@ -124,6 +127,7 @@ class World:
         from .metrics import collect  # local import avoids a cycle
 
         self._collect = collect
+        self._census()
         self._record_metrics()
 
     # ------------------------------------------------------------------ helpers
@@ -345,6 +349,8 @@ class World:
             self.hist[:, self.hist_ptr] = self.energy
             self.hist_ticks[self.hist_ptr] = self.tick
             self.hist_ptr = (self.hist_ptr + 1) % cfg.history_length
+        if self.tick % cfg.species.interval == 0:
+            self._census()
         if self.tick % cfg.metrics_interval == 0:
             self._record_metrics()
 
@@ -440,6 +446,7 @@ class World:
         self.ids[S] = new_ids
         self.parent[S] = self.ids[P]
         self.founder[S] = self.founder[P]
+        self.species[S] = self.species[P]
         self.generation[S] = self.generation[P] + 1
         self.birth_tick[S] = self.tick + 1
         self.pos[S, 0] = (self.pos[P, 0] + r * np.cos(th)) % cfg.world.width
@@ -465,6 +472,15 @@ class World:
         if first_birth:
             self.events.append(self.detector.make(self.tick + 1, "first_birth", "First birth",
                                                   f"Organism #{int(new_ids[0])} was born to #{int(self.ids[P[0]])}."))
+
+    def _census(self) -> None:
+        from .species import census
+
+        for ev in census(self, self.tick):
+            self.events.append(self.detector.make(
+                self.tick, "speciation", "New species",
+                f"Species {ev['species']} split from species {ev['parent']}: {ev['size']} organisms had drifted "
+                f"beyond the species threshold.", ev))
 
     def _record_metrics(self) -> None:
         row = self._collect(self)
@@ -497,7 +513,7 @@ class World:
             "x": float(self.pos[s, 0]), "y": float(self.pos[s, 1]), "heading": float(self.heading[s]), "speed": float(self.speed[s]),
             "offspring": int(self.offspring[s]), "distance": float(self.distance[s]), "food_energy": float(self.food_energy[s]),
             "allocated_energy": float(self.alloc_energy[s]), "times_selected": int(self.times_selected[s]),
-            "mutations": int(self.mutations[s]),
+            "mutations": int(self.mutations[s]), "species": int(self.species[s]),
             "brain": {"inputs": self.last_in[s].tolist(), "hidden": self.last_hidden[s].tolist(), "outputs": self.prev_out[s].tolist()},
             "energy_history": self.energy_history(s),
         }
@@ -516,6 +532,7 @@ class World:
             "rng": self.rng.bit_generator.state, "sel_rng": self.sel_rng.bit_generator.state,
             "ledger": self.ledger, "interval": self.interval, "pending_alloc": self.pending_alloc,
             "detector": self.detector.state(),
+            "species_info": self.species_info, "next_species": self.next_species,
         }
         buf = io.BytesIO()
         np.savez_compressed(buf, __meta__=np.frombuffer(json.dumps(meta).encode(), dtype=np.uint8), **arrays)
@@ -561,6 +578,8 @@ class World:
         self.pending_alloc = meta["pending_alloc"]
         self.allocation_log, self.birth_buffer, self.death_buffer, self.metrics_rows, self.events = [], [], [], [], []
         self.detector = EventDetector.from_state(meta["detector"])
+        self.species_info = meta["species_info"]
+        self.next_species = meta["next_species"]
         self.slot_of = {int(self.ids[s]): int(s) for s in np.flatnonzero(self.alive)}
         w, h = cfg.world.width, cfg.world.height
         self.food_grid = UniformGrid(w, h)

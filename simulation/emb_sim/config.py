@@ -14,7 +14,7 @@ import yaml
 from pydantic import BaseModel, Field
 
 SOFTWARE_VERSION = "0.1.0"
-CHECKPOINT_SCHEMA = 1
+CHECKPOINT_SCHEMA = 2  # 2: per-organism species label + species registry
 
 
 class WorldConfig(BaseModel):
@@ -89,6 +89,18 @@ class SelectionConfig(BaseModel):
     cap_to_max_energy: bool = True  # allocation above capacity is recorded as waste
 
 
+class SpeciesConfig(BaseModel):
+    """Species census (a measurement; consumes no randomness, see species.py)."""
+    threshold: float = 0.15  # mean normalised trait distance from a species centroid
+    interval: int = 250  # ticks between censuses
+    min_new_size: int = 3  # smallest outlier group that becomes a new species
+
+
+class ObservationConfig(BaseModel):
+    """Display classifications reported by the API (no effect on dynamics)."""
+    elder_fraction: float = 0.8  # "elder" = age above this fraction of genetic lifespan
+
+
 class SimConfig(BaseModel):
     seed: int = 1
     world: WorldConfig = Field(default_factory=WorldConfig)
@@ -99,6 +111,8 @@ class SimConfig(BaseModel):
     mutation: MutationConfig = Field(default_factory=MutationConfig)
     brain: BrainConfig = Field(default_factory=BrainConfig)
     selection: SelectionConfig = Field(default_factory=SelectionConfig)
+    species: SpeciesConfig = Field(default_factory=SpeciesConfig)
+    observation: ObservationConfig = Field(default_factory=ObservationConfig)
     metrics_interval: int = 25
     history_interval: int = 20  # energy-history sample period (ticks)
     history_length: int = 256

@@ -185,8 +185,24 @@ def create_app(s: Settings | None = None, start_hosts: bool = True) -> FastAPI:
             from emb_sim.phenotype import phenotype
 
             return {"tick": w.tick, "organisms": [{"id": int(w.ids[i]), "generation": int(w.generation[i]), "age": int(w.tick - w.birth_tick[i]),
-                                                   "offspring": int(w.offspring[i]), "founder": int(w.founder[i]),
+                                                   "offspring": int(w.offspring[i]), "founder": int(w.founder[i]), "species": int(w.species[i]),
                                                    "phenotype": phenotype(w.genome[i])} for i in A]}
+
+    @app.get("/api/universes/{key}/species")
+    def species(key: str, limit: int = Query(24, le=200), c: Ctx = Depends(ctx)):
+        """Living species (emergent clusters, see SIMULATION.md), largest first, each with a representative."""
+        from emb_sim.phenotype import phenotype
+        from emb_sim.species import summary
+
+        h, u = resolve(c, key)
+        with h.lock:
+            w = h.world(u)
+            rows = summary(w, limit)
+            for r in rows:
+                r["phenotype"] = phenotype(w.genome[w.slot_of[r["representative"]]])
+            total = sum(1 for v in w.species_info.values() if v["extinct"] is None)
+            return {"tick": w.tick, "living_species": total, "species_ever": len(w.species_info),
+                    "threshold": w.cfg.species.threshold, "species": rows}
 
     @app.get("/api/universes/{key}/history")
     def history_index(key: str, c: Ctx = Depends(ctx)):

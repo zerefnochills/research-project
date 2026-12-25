@@ -43,8 +43,8 @@ export function FamilyTree({ nodes, focus, universe, now, width = 900 }: { nodes
     <svg width={width} height={H} viewBox={`0 0 ${width} ${H}`} className="block" role="img" aria-label={`Family tree of ${rows.length} organisms`} data-testid="family-tree">
       {ticks.map((t, i) => (
         <g key={t}>
-          <line x1={x(t)} x2={x(t)} y1={TOP - 6} y2={H} stroke="#1c1c1c" />
-          <text x={x(t)} y={10} fill="#8B8B86" fontSize={9} textAnchor={i === 0 ? 'start' : i === 4 ? 'end' : 'middle'} className="mono">t {t}</text>
+          <line x1={x(t)} x2={x(t)} y1={TOP - 6} y2={H} stroke="#24173F" />
+          <text x={x(t)} y={10} fill="#A99BC9" fontSize={9} textAnchor={i === 0 ? 'start' : i === 4 ? 'end' : 'middle'} className="mono">t {t}</text>
         </g>
       ))}
       {rows.map(({ node: n, row, parentRow }) => {
@@ -53,12 +53,12 @@ export function FamilyTree({ nodes, focus, universe, now, width = 900 }: { nodes
         return (
           <g key={n.id} className="cursor-pointer" onClick={() => nav(`/organism/${universe}/${n.id}`)}>
             <title>{`#${n.id} · G${n.generation} · born t ${n.birth_tick}${n.death_tick !== null ? ` · died t ${n.death_tick}` : ' · alive'}`}</title>
-            <rect x={0} y={yy - ROW / 2} width={width} height={ROW} fill={isFocus ? '#1a0f0a' : 'transparent'} />
-            {parentRow !== null && <path d={`M${xb},${y(parentRow)} V${yy}`} stroke="#3a3a38" fill="none" />}
+            <rect x={0} y={yy - ROW / 2} width={width} height={ROW} fill={isFocus ? '#2A1240' : 'transparent'} />
+            {parentRow !== null && <path d={`M${xb},${y(parentRow)} V${yy}`} stroke="#4B3A75" fill="none" />}
             <line x1={xb} x2={Math.max(xe, xb + 1)} y1={yy} y2={yy} stroke={n.phenotype.primary_rgb} strokeWidth={isFocus ? 3 : 2} strokeOpacity={n.death_tick === null ? 1 : 0.55} />
-            {n.death_tick !== null && <line x1={xe} x2={xe} y1={yy - 3} y2={yy + 3} stroke="#8B8B86" />}
-            <circle cx={xb} cy={yy} r={isFocus ? 3.5 : 2.5} fill={isFocus ? '#FF5A1F' : n.phenotype.primary_rgb} />
-            <text x={4} y={yy + 3} fontSize={9.5} fill={isFocus ? '#FF5A1F' : '#8B8B86'} className="mono">#{n.id}</text>
+            {n.death_tick !== null && <line x1={xe} x2={xe} y1={yy - 3} y2={yy + 3} stroke="#A99BC9" />}
+            <circle cx={xb} cy={yy} r={isFocus ? 3.5 : 2.5} fill={isFocus ? '#FF2E88' : n.phenotype.primary_rgb} />
+            <text x={4} y={yy + 3} fontSize={9.5} fill={isFocus ? '#FF2E88' : '#A99BC9'} className="mono">#{n.id}</text>
           </g>
         )
       })}

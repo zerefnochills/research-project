@@ -3,7 +3,7 @@ import pytest
 
 from emb_sim import brain
 from emb_sim.genome import GENES, HIGH, IDX, IS_CIRC, IS_INT, LOW, N_TRAITS, mutate, random_genomes
-from emb_sim.config import BrainConfig, MutationConfig
+from emb_sim.config import BrainConfig, MutationConfig, SimConfig
 from emb_sim.spatial import UniformGrid
 from emb_sim.world import World
 
@@ -243,3 +243,54 @@ def test_gene_table_documented():
     for g in GENES:
         assert g.low < g.high and g.category in {"physical", "aesthetic", "behavioural"}
         assert g.kind in {"continuous", "circular", "integer"}
+
+
+def test_species_census_is_a_pure_measurement():
+    """The census consumes no randomness and changes no dynamic state."""
+    from emb_sim.species import census
+
+    w = World(SimConfig(seed=5))
+    for _ in range(300):
+        w.step()
+    before = w.state_hash()
+    census(w, w.tick)
+    assert w.state_hash() == before
+
+
+def test_species_are_inherited_and_survive_checkpoints():
+    cfg = SimConfig(seed=7)
+    cfg.species.interval = 100
+    w = World(cfg)
+    assert (w.species[w.alive] > 0).all()
+    for _ in range(400):
+        w.step()
+    newborn = 0
+    while newborn == 0 or w.tick % 100 == 0:  # newest births, with no census since
+        w.step()
+        A = w.living_slots()
+        kids = A[(w.birth_tick[A] == w.tick) & (w.parent[A] > 0)]
+        newborn = len(kids)
+    for s in kids:
+        ps = w.slot_of.get(int(w.parent[s]))
+        if ps is not None:
+            assert w.species[s] == w.species[ps]
+    w2 = World.from_checkpoint(w.to_checkpoint())
+    assert (w2.species[w2.alive] == w.species[w.alive]).all()
+    assert w2.species_info == w.species_info and w2.next_species == w.next_species
+    for _ in range(300):
+        w.step()
+        w2.step()
+    assert w.state_hash() == w2.state_hash()
+    assert (w.species == w2.species).all()
+    assert w.metrics_rows[-1]["species_count"] == w2.metrics_rows[-1]["species_count"]
+
+
+def test_clumping_metric_is_one_for_random_scatter():
+    import numpy as np
+
+    w = World(SimConfig(seed=2))
+    A = w.living_slots()
+    w.pos[A] = np.random.default_rng(0).uniform([0, 0], [w.cfg.world.width, w.cfg.world.height], (len(A), 2))
+    from emb_sim.metrics import collect
+
+    assert 0.85 < collect(w)["clumping"] < 1.15

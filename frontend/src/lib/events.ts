@@ -1,3 +1,4 @@
+import { speciesName } from './pixelSprite'
 import type { ArchiveEvent } from './types'
 
 /** Everyday names for genes that appear in milestone events. */
@@ -41,6 +42,7 @@ export function plainEvent(e: ArchiveEvent): { title: string; detail: string; te
     case 'lineage_fixation': return { title: 'Everyone is now one family', detail: 'Every living creature descends from the same original founder.', technical }
     case 'lineage_dominance': return { title: 'One family is taking over', detail: `${Math.round((d.share ?? 0) * 100)}% of all creatures descend from a single founder.`, technical }
     case 'extinction': return { title: 'Extinction', detail: 'Every creature in this world has died. Nobody will restart it.', technical }
+    case 'speciation': return { title: 'A new species appeared', detail: `${d.size} creatures of the ${speciesName(Number(d.parent))} drifted so far apart in their genes that they now count as a new species: the ${speciesName(Number(d.species))}.`, technical }
     case 'first_death': return { title: 'The first death', detail: 'The first creature ran out of energy or reached old age.', technical }
   }
   return { title: e.title, detail: e.detail, technical }

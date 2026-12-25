@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.4.0 — 2026-12-25
+
+**Checkpoint schema 2** (adds per-organism `species` and the species registry). Schema-1
+checkpoints are refused. Step order and random draws are unchanged: the species census uses no
+randomness, so trajectories match 0.3.0 for the same seed.
+
+### Added
+- Emergent species (`emb_sim/species.py`, `SpeciesConfig`): inherited labels split by a periodic
+  census when a group drifts beyond a trait-distance threshold; `speciation` events;
+  `species_count`, `dominant_species_share` metrics; `/api/universes/{key}/species`.
+- `clumping` metric (Clark–Evans aggregation ratio).
+- Appearance messages carry `species`, `birth_tick`, `lifespan`, `maturity_age` and
+  `elder_fraction`, so the UI can show real life stages.
+- Pixel-art organisms (`lib/pixelSprite.ts`): six body plans derived from genes, young/adult/elder
+  sprites, walk cycle. Used by the observatory, specimen canvases and history snapshots.
+- Observatory species panel; species name and life stage on the creature card.
+- **Life Story** (`/story`, `src/story/`): a separate, clearly labelled pixel life-simulation game
+  with a side-on world (sky, day and night, sea, land, underground) and scripted eras from cells
+  to villages. Seeded, client-only, never stored or mixed with research data.
+- Glossary: species, life stage. Tours: Life Story, species step in Watch live.
+
+### Changed
+- Whole site restyled as a comic-print pixel theme: Pixelify Sans and VT323, square corners,
+  halftone background, misregistered display type, offset-shadow panels and buttons, a wider ink
+  palette (pink, cyan, yellow, violet, lime, EMBER orange). See DESIGN.md.
+- `lib/canvasDraw.ts` removed (replaced by pixel sprites); `lib/specimen.ts` is kept for its
+  tests and pulse timing.
+
 ## 0.3.0 — 2026-12-21
 
 Engine unchanged; checkpoint schema 1.

@@ -5,7 +5,7 @@ import { Nav } from '../components/Nav'
 import { SpecimenCanvas } from '../components/SpecimenCanvas'
 import { Term } from '../components/Term'
 import { api, ApiError } from '../lib/api'
-import { buildSpecimen } from '../lib/specimen'
+import { pixelSprite, PX_PER_SIZE } from '../lib/pixelSprite'
 import type { Phenotype } from '../lib/types'
 import { useHelp } from '../store/help'
 
@@ -14,8 +14,8 @@ const FRAME = 300
 /** One magnification shared by all candidates of a trial (pixels per world
  * unit): the largest that fits every candidate, so relative size is preserved. */
 function trialScale(cands: { phenotype: Phenotype }[]): number {
-  const maxR = Math.max(...cands.map((c) => buildSpecimen(c.phenotype, 0).extent * c.phenotype.size))
-  return Math.min(9, (FRAME * 0.45) / maxR)
+  const maxW = Math.max(...cands.map((c) => { const s = pixelSprite(c.phenotype); return (Math.max(s.w, s.h) * c.phenotype.size) / PX_PER_SIZE }))
+  return Math.min(9, (FRAME * 0.85) / maxW)
 }
 const TOKEN_KEY = 'emb001.participation'
 
@@ -46,7 +46,7 @@ function Consent({ onStart }: { onStart: (s: Session) => void }) {
     <div className="mx-auto max-w-6xl px-6 py-12 md:px-8 md:py-16">
       <p className="kicker">Choose</p>
       <h1 className="display mt-3 text-[clamp(52px,7vw,96px)]">Which one is most beautiful?</h1>
-      <p className="mt-5 max-w-[40rem] text-[17px] leading-relaxed text-[#c9c8c2]">
+      <p className="mt-5 max-w-[40rem] text-[17px] leading-relaxed text-[#E3D9F5]">
         Help decide which creatures thrive. Each choice takes a few seconds, and you can stop whenever you like. You will never see a creature’s health, age or popularity, so your choice is about looks alone.
       </p>
       <ol className="mt-10 grid gap-px overflow-hidden rounded-2xl border hairline bg-line md:grid-cols-3">
@@ -54,7 +54,7 @@ function Consent({ onStart }: { onStart: (s: Session) => void }) {
           <li key={t} className="bg-bg p-6">
             <span className="display text-[40px] text-accent">{i + 1}</span>
             <h2 className="mt-1 text-[18px] font-medium">{t}</h2>
-            <p className="mt-1.5 text-[14.5px] leading-relaxed text-[#c9c8c2]">{body}</p>
+            <p className="mt-1.5 text-[14.5px] leading-relaxed text-[#E3D9F5]">{body}</p>
           </li>
         ))}
       </ol>
@@ -62,14 +62,14 @@ function Consent({ onStart }: { onStart: (s: Session) => void }) {
       <div className="mt-10 grid gap-5 md:grid-cols-2" data-tour="consent">
         <div className="flex flex-col rounded-2xl border hairline p-6">
           <h2 className="text-[20px] font-medium">Practice</h2>
-          <p className="mt-2 flex-1 text-[14.5px] leading-relaxed text-[#c9c8c2]">Choose in the public practice world. Your picks give energy to creatures there, but they are never counted as research. A good way to get a feel for it.</p>
+          <p className="mt-2 flex-1 text-[14.5px] leading-relaxed text-[#E3D9F5]">Choose in the public practice world. Your picks give energy to creatures there, but they are never counted as research. A good way to get a feel for it.</p>
           <button className="btn mt-5 self-start !px-5 !py-2.5" onClick={() => start(false)}>Start practising</button>
         </div>
         <div className="flex flex-col rounded-2xl border border-accent/60 p-6">
           <h2 className="text-[20px] font-medium">Take part in the research</h2>
-          <p className="mt-2 text-[14.5px] leading-relaxed text-[#c9c8c2]">Your picks give energy to creatures in the experiment’s research world and are recorded anonymously, so they shape a real population.</p>
+          <p className="mt-2 text-[14.5px] leading-relaxed text-[#E3D9F5]">Your picks give energy to creatures in the experiment’s research world and are recorded anonymously, so they shape a real population.</p>
           <label className="mt-4 flex flex-1 items-start gap-3 text-[14px] leading-relaxed">
-            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 h-4 w-4 accent-[#FF5A1F]" />
+            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 h-4 w-4 accent-[#FF2E88]" />
             <span>I have read what is recorded (below) and choose to take part. I understand my choices will influence a real experimental population.</span>
           </label>
           <button className="btn btn-solid mt-5 self-start !px-5 !py-2.5" disabled={!agree} onClick={() => start(true)}>Start choosing</button>
@@ -79,7 +79,7 @@ function Consent({ onStart }: { onStart: (s: Session) => void }) {
 
       <section className="mt-10 rounded-2xl bg-surface p-6" data-tour="recorded">
         <h2 className="text-[16px] font-medium">What is recorded</h2>
-        <ul className="mt-3 grid gap-x-10 gap-y-2 text-[14px] leading-relaxed text-[#c9c8c2] md:grid-cols-2">
+        <ul className="mt-3 grid gap-x-10 gap-y-2 text-[14px] leading-relaxed text-[#E3D9F5] md:grid-cols-2">
           <li>A random anonymous session ID. No name, account, email, camera or location.</li>
           <li>Which creatures you were shown, in what order, and their genomes at that moment.</li>
           <li>Your choice or skip, and how long it took.</li>
@@ -178,8 +178,8 @@ export default function Chamber() {
               const isChosen = chosen === i
               return (
                 <button key={`${trial?.trial_id}-${i}`} disabled={!c || !ready || chosen !== null} onClick={() => decide(i)}
-                  className={`relative overflow-hidden rounded-2xl border transition-[border-color,opacity,transform] duration-500 ${isChosen ? 'scale-[1.03] border-accent' : 'hairline'} ${chosen !== null && !isChosen ? 'opacity-25' : ''} ${ready && chosen === null ? 'cursor-pointer hover:border-[#6a6a66]' : ''}`}
-                  style={{ width: `min(${FRAME}px, 44vw)`, aspectRatio: '1', background: '#0c0c0c' }} aria-label={`Organism ${i + 1}`}>
+                  className={`relative overflow-hidden rounded-2xl border transition-[border-color,opacity,transform] duration-500 ${isChosen ? 'scale-[1.03] border-accent' : 'hairline'} ${chosen !== null && !isChosen ? 'opacity-25' : ''} ${ready && chosen === null ? 'cursor-pointer hover:border-[#19E3FF]' : ''}`}
+                  style={{ width: `min(${FRAME}px, 44vw)`, aspectRatio: '1', background: '#120A24' }} aria-label={`Organism ${i + 1}`}>
                   {c && <SpecimenCanvas p={c.phenotype} size={FRAME - 2} scale={scale} label={`Candidate ${i + 1}`} className="!h-full !w-full" />}
                   <span className="absolute left-3 top-2.5 text-[13px] text-dim">{i + 1}</span>
                   {isChosen && <span className="absolute inset-x-0 bottom-0 bg-accent py-1.5 text-center text-[13px] font-medium text-bg">Energy given</span>}
@@ -206,7 +206,7 @@ export default function Chamber() {
             </div>
             {picks.length === 0 ? <p className="label mt-3">The creatures you choose will gather here.</p> : (
               <div className="mt-3 flex gap-2 overflow-x-auto pb-2">
-                {picks.map((p, k) => <div key={k} className="shrink-0 rounded-xl border hairline bg-[#0c0c0c]"><SpecimenCanvas p={p} size={84} animate={false} /></div>)}
+                {picks.map((p, k) => <div key={k} className="shrink-0 rounded-xl border hairline bg-[#120A24]"><SpecimenCanvas p={p} size={84} animate={false} /></div>)}
               </div>
             )}
           </section>

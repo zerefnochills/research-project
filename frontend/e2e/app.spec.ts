@@ -91,3 +91,22 @@ test('landing explains how it works with live creatures', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Five steps, real creatures' })).toBeVisible()
   await expect(page.getByText(/Right now \d+ creatures are alive/)).toBeVisible({ timeout: 15000 })
 })
+
+test('observatory lists emergent species', async ({ page }) => {
+  await page.goto('/observatory')
+  const panel = page.getByTestId('species-panel')
+  await expect(panel).toContainText('Species alive', { timeout: 15000 })
+  await expect(panel).toContainText('nobody designs them')
+})
+
+test('life story is labelled as a game and lets you follow a person', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('emb.toursSeen', '["/story"]'))
+  await page.goto('/story?seed=7&year=120')
+  await expect(page.getByText('STORY MODE · A GAME')).toBeVisible()
+  await expect(page.getByText('Nothing here is research data')).toBeVisible()
+  const log = page.getByTestId('chronicle')
+  await expect(log).toContainText('became partners')
+  await log.locator('button').filter({ hasText: /had a (son|daughter)/ }).first().click()
+  await expect(page.getByTestId('person-card')).toContainText('Life story')
+  await expect(page.getByTestId('person-card')).toContainText('was born to')
+})
