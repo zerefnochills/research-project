@@ -36,8 +36,7 @@ GitHub Actions CI passes; PostgreSQL configured but untested.
 ✅ Official EMBER logo, favicon; mobile layouts; reduced-motion mode; `/gallery` dev-only.
 ✅ Comic-print pixel theme; pixel-sprite organisms with body plans and life stages; emergent
 species census and clumping metric; Life Story game (separate, labelled, client-only).
-✅ Evolve game Stage 1 and Stage 2 (GAME.md). ⬜ Stage 3 (one life), starting from a sapient
-Stage 2 `Legacy`.
+✅ Evolve game Stages 1–3 (GAME.md).
 ⬜ Persistent/distributed rate limiting, bot mitigation, reverse proxy + TLS guide, observability,
 screen-reader alternative for the observatory, legal review of consent text, data-retention policy.
 
@@ -59,6 +58,8 @@ screen-reader alternative for the observatory, legal review of consent text, dat
 - Stage 2 balance (growth, competition, catastrophe strength, speciation rates) is tuned with
   scripted players on a dozen seeds; sapience has not been reached in those runs without deliberate
   play.
+- Stage 3's event library is hand-written and finite (about 35 events); long lives can repeat
+  themes. Scenes are simple pixel rooms.
 - Replays are CPU-bound on the server (≈ one tick of engine time per replayed tick).
 
 ## Next steps (suggested order)

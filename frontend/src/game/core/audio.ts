@@ -3,7 +3,7 @@
  * game when the lineage evolves a vibration sense; the browser also requires a
  * user gesture before audio can start.
  */
-export type Cue = 'eat' | 'divide' | 'hurt' | 'danger' | 'unlock' | 'choose' | 'death' | 'milestone'
+export type Cue = 'eat' | 'divide' | 'hurt' | 'danger' | 'unlock' | 'choose' | 'death' | 'milestone' | 'heartbeat'
 
 export class Sound {
   private ctx: AudioContext | null = null
@@ -54,6 +54,7 @@ export class Sound {
     else if (cue === 'unlock') { tone(523, 0.1, 'triangle'); tone(659, 0.1, 'triangle', 0.25, 0.1); tone(1046, 0.3, 'triangle', 0.25, 0.2) }
     else if (cue === 'choose') tone(880, 0.05, 'square', 0.1)
     else if (cue === 'milestone') { tone(659, 0.12, 'triangle'); tone(880, 0.25, 'triangle', 0.25, 0.12) }
+    else if (cue === 'heartbeat') { tone(60, 0.12, 'sine', 0.5); tone(52, 0.14, 'sine', 0.4, 0.22) }
     else if (cue === 'death') tone(220, 0.8, 'triangle', 0.3, 0, -150)
   }
   stop() { this.drone?.stop(); this.ctx?.close(); this.ctx = null; this.master = null; this.drone = null }

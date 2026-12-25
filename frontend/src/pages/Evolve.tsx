@@ -17,6 +17,9 @@ import {
 import { useHelp } from '../store/help'
 import { useUi } from '../store/ui'
 import PlanetGame, { type PlanetStart } from './EvolvePlanet'
+import LifeGame, { type LifeStart } from './EvolveLife'
+import { createLife, type Chapter, type S3 } from '../game/stage3/world'
+import type { Legacy } from '../game/core/stage'
 import { createPlanet } from '../game/stage2/world'
 import type { S2 } from '../game/stage2/world'
 
@@ -31,7 +34,8 @@ const head = (s: S1) => ({ tick: s.tick, summary: `Generation ${s.player.gen} ·
 export default function Evolve() {
   const reduceMotion = useUi((u) => u.reduceMotion)
   const setPageState = useHelp((h) => h.setPageState)
-  const [phase, setPhase] = useState<'intro' | 'play' | 'recap' | 'planet'>('intro')
+  const [phase, setPhase] = useState<'intro' | 'play' | 'recap' | 'planet' | 'life'>('intro')
+  const [life, setLife] = useState<LifeStart | null>(null)
   const [planet, setPlanet] = useState<PlanetStart | null>(null)
   const game = useRef<{ s: S1; tl: Timelines } | null>(null)
   const [, setV] = useState(0)
@@ -60,7 +64,7 @@ export default function Evolve() {
   const toastId = useRef(0)
   const hasAutosave = typeof localStorage !== 'undefined' && !!localStorage.getItem(AUTOSAVE_KEY)
 
-  useEffect(() => { setPageState(phase === 'play' ? '#play' : phase === 'planet' ? '#planet' : ''); return () => setPageState('') }, [phase, setPageState])
+  useEffect(() => { setPageState(phase === 'play' ? '#play' : phase === 'planet' ? '#planet' : phase === 'life' ? '#life' : ''); return () => setPageState('') }, [phase, setPageState])
 
   // ------------------------------------------------------------------ cinematics and toasts
   const queueCine = useCallback((c: Cinematic) => {
@@ -98,6 +102,7 @@ export default function Evolve() {
   const loadText = (text: string) => {
     try {
       const f = parseSave(text)
+      if (f.stage === 'life') { setLife({ s: JSON.parse(f.state) as S3, tl: new Timelines(f.timelines), fresh: false }); setError(null); setPhase('life'); return }
       if (f.stage === 'planet') { setPlanet({ s: JSON.parse(f.state) as S2, tl: new Timelines(f.timelines), fresh: false }); setError(null); setPhase('planet'); return }
       start(JSON.parse(f.state) as S1, new Timelines(f.timelines), false)
     } catch (e) { setError((e as Error).message) }
@@ -304,19 +309,31 @@ export default function Evolve() {
     setPlanet({ s: createPlanet(from ? from.seed : Math.floor(Math.random() * 1e9), from ? buildLegacy(from) : null), fresh: true })
     setPhase('planet')
   }
+  const toLife = (legacy: Legacy | null, saga: Chapter[]) => {
+    setLife({ s: createLife(Math.floor(Math.random() * 1e9), legacy, saga), fresh: true })
+    setPhase('life')
+  }
+  if (phase === 'life' && life) {
+    return (
+      <div className="min-h-full">
+        <Nav />
+        <LifeGame key={life.s.seed + (life.fresh ? 'n' : 'l')} start={life} reduceMotion={reduceMotion} onExit={() => { setLife(null); setPhase('intro') }} />
+      </div>
+    )
+  }
   if (phase === 'planet' && planet) {
     return (
       <div className="min-h-full">
         <Nav />
-        <PlanetGame key={planet.s.seed + (planet.fresh ? 'n' : 'l')} start={planet} reduceMotion={reduceMotion} onExit={() => { setPlanet(null); setPhase('intro') }} />
+        <PlanetGame key={planet.s.seed + (planet.fresh ? 'n' : 'l')} start={planet} reduceMotion={reduceMotion} onExit={() => { setPlanet(null); setPhase('intro') }} onStage3={toLife} />
       </div>
     )
   }
-  if (phase === 'intro' || phase === 'planet' || !g || !s) {
+  if (phase === 'intro' || phase === 'planet' || phase === 'life' || !g || !s) {
     return (
       <div className="min-h-full">
         <Nav />
-        <Intro onBegin={begin} onBeginPlanet={() => toPlanet(null)} hasAutosave={hasAutosave} error={error}
+        <Intro onBegin={begin} onBeginPlanet={() => toPlanet(null)} onBeginLife={() => toLife(null, [])} hasAutosave={hasAutosave} error={error}
           onContinue={() => { const t = localStorage.getItem(AUTOSAVE_KEY); if (t) loadText(t) }}
           onLoad={(f) => f.text().then(loadText)} />
       </div>

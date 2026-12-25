@@ -16,6 +16,8 @@ export function rnd(r: RngState): number {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296
 }
 export const rint = (r: RngState, n: number) => Math.floor(rnd(r) * n)
+/** a whole number from a to b inclusive */
+export const between = (r: RngState, a: number, b: number) => a + Math.floor(rnd(r) * (b - a + 1))
 export const chance = (r: RngState, p: number) => rnd(r) < p
 export const pickOne = <T,>(r: RngState, a: readonly T[]): T => a[Math.floor(rnd(r) * a.length)]
 export const range = (r: RngState, a: number, b: number) => a + rnd(r) * (b - a)

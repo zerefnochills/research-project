@@ -31,6 +31,7 @@ export interface Pending { parent: number; child: number; region: string; offers
 
 export interface S2 {
   version: number; stage: 'planet'; seed: number; epoch: number; rng: RngState
+  originStory?: string[] // the Stage 1 story this planet started from
   plates: Plate[]; climate: Climate; base: { sea: number; co2: number }
   species: PSpecies[]; nextSpecies: number; clade: number; origin: string
   influence: number; pending: Pending | null; events: Event2[]; boosts: { species: number; until: number }[]; driftUntil: number
@@ -140,7 +141,7 @@ export function createPlanet(seed: number, legacy: Legacy | null = null): S2 {
   const s: S2 = {
     version: STATE2_VERSION, stage: 'planet', seed, epoch: 0, rng: r, plates: makePlates(f),
     climate: { temp: 4, sea: 0, o2: 0.8, co2: 1.4 }, base: { sea: 0, co2: 1.4 },
-    species: [], nextSpecies: 1, clade: 0, origin: legacy?.lineage ?? 'a small soft sea creature', influence: 4, pending: null, events: [], boosts: [], driftUntil: 0,
+    originStory: legacy?.story ?? [], species: [], nextSpecies: 1, clade: 0, origin: legacy?.lineage ?? 'a small soft sea creature', influence: 4, pending: null, events: [], boosts: [], driftUntil: 0,
     log: [], choices: [], milestones: [], unlocked: [], history: [], stats: { peakMine: 1, mineEver: 1, massExtinctions: 0, survived: [], tools: {} }, over: null,
   }
   const t = tiles(s)

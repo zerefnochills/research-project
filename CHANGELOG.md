@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.0 — 2026-12-25
+
+### Added
+- **Evolve Stage 3: one life.** Conception and genes, pregnancy week by week with developmental
+  science and a heartbeat, birth, and a year-by-year life with age-appropriate actions and a library
+  of life events and decisions (school, friends, love, work, money, health, family, ageing),
+  personality, emotions, relationships, careers, legacy, death, rewind into alternate lives, saves,
+  and a recap that links decisions to their consequences and tells the whole saga from Stage 1.
+  Reached from a sapient Stage 2 lineage, or started fresh. See GAME.md.
+- The interface grows with the person: babble and icons as a baby, words at 2, journal at 6.
+
 ## 0.6.0 — 2026-12-25
 
 ### Added

@@ -63,6 +63,11 @@ export const TOURS: Record<string, TourStep[]> = {
     { target: 'planet-tools', title: 'Shape the planet', body: 'Spend influence to warm or cool the world, move the seas, speed up drift, add oxygen, or even call an asteroid. Every change has knock-on effects.' },
     { target: 'planet-panels', title: 'Life', body: 'The tree of life, each species in detail (anatomy, how it evolved, and its world through its own senses), climate records and the timeline with rewind.' },
   ],
+  '/evolve#life': [
+    { target: 'life-scene', title: 'Your world', body: 'Where you are and who is with you, seen as you perceive it: blurry and grey as a newborn, clear later, a little dimmer in old age.' },
+    { target: 'actions', title: 'Your year', body: 'Each year you have a few things to do. They shape your health, mind, friendships and personality. Then age up a year.' },
+    { target: 'life-narrator', title: 'Your story', body: 'Events and choices arrive as you grow. The rewind tab lets you live a different life from any earlier moment.' },
+  ],
   '/organism': [
     { title: 'One creature', body: 'Everything known about one creature: how it looks, what it inherited, how its energy changed and who its family is.' },
     { target: 'specimen', title: 'Its appearance', body: 'Drawn directly from its genome. The same genes always produce the same look.' },

@@ -26,7 +26,7 @@ the simulated resource economy.
 | 5 Archive — family trees, ancestral comparison, checkpoints, historic populations, replay verification, branching | **done** (core) |
 | 6 Public release — deployment config, security fundamentals, accessibility | **partial** — see [ROADMAP.md](ROADMAP.md) |
 | Extras — pixel theme, emergent species, life stages, **Life Story** game (`/story`, scripted and labelled, not research data) | **done** |
-| **Evolve** game (`/evolve`): Stage 1 from a single cell, Stage 2 a living planet; separate from research data — see [GAME.md](GAME.md) | **done** (Stage 3 planned) |
+| **Evolve** game (`/evolve`): Stage 1 from a single cell, Stage 2 a living planet, Stage 3 one life; separate from research data — see [GAME.md](GAME.md) | **done** |
 
 See [CHANGELOG.md](CHANGELOG.md) for what is implemented and tested, and the "Known
 limitations" sections of [RESEARCH.md](RESEARCH.md) and [ROADMAP.md](ROADMAP.md).

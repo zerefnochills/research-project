@@ -244,3 +244,67 @@ test.describe('Evolve Stage 2', () => {
     await expect(page.getByTestId('tree-of-life')).toContainText('in your lineage')
   })
 })
+
+test.describe('Evolve Stage 3', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('emb.toursSeen', '["/evolve","/evolve#play","/evolve#planet","/evolve#life"]')
+      localStorage.setItem('emb.reduceMotion', '1')
+      localStorage.removeItem('emb.evolve.autosave')
+    })
+  })
+  const calm = (page: import('@playwright/test').Page) => page.waitForFunction(() => !document.querySelector('[data-testid=cinematic]'), null, { timeout: 30000 })
+
+  test('one life: from the womb to birth, growing up, and an alternate life', async ({ page }) => {
+    await page.goto('/evolve')
+    await page.getByTestId('begin-life').click()
+    await calm(page)
+    await expect(page.getByTestId('life-age')).toContainText('Week 0 of 40')
+    while (await page.getByTestId('womb-next').count()) await page.getByTestId('womb-next').click()
+    await page.getByLabel('Your name').fill('Wren')
+    await page.getByTestId('be-born').click()
+    await calm(page)
+    await expect(page.getByTestId('life-name')).toContainText('Wren')
+    await expect(page.getByTestId('life-age')).toContainText('0 years old')
+    for (let y = 0; y < 4; y++) {
+      await calm(page)
+      while (await page.getByTestId('life-event').count()) {
+        await calm(page)
+        if (await page.getByTestId('event-ok').count()) await page.getByTestId('event-ok').click()
+        else await page.getByTestId('life-event').locator('button').first().click()
+      }
+      await page.getByTestId('age-up').click()
+    }
+    await calm(page)
+    while (await page.getByTestId('life-event').count()) { await calm(page); if (await page.getByTestId('event-ok').count()) await page.getByTestId('event-ok').click(); else await page.getByTestId('life-event').locator('button').first().click() }
+    await expect(page.getByTestId('life-age')).toContainText('4 years old')
+    await expect(page.getByTestId('actions')).toContainText('Play outside')
+    await page.getByTestId('act-play').click()
+    // rewind to birth and live differently
+    await page.getByTestId('ltab-timeline').click()
+    await page.getByTestId('life-timeline').getByRole('button', { name: 'Go back' }).last().click()
+    await calm(page)
+    while (await page.getByTestId('life-event').count()) { if (await page.getByTestId('event-ok').count()) await page.getByTestId('event-ok').click(); else await page.getByTestId('life-event').locator('button').first().click() }
+    if (await page.getByTestId('womb-next').count()) await page.getByTestId('womb-next').click()
+    else await page.getByTestId('age-up').click()
+    await calm(page)
+    await page.getByTestId('ltab-timeline').click()
+    await expect(page.getByTestId('lives').locator('li')).toHaveCount(2)
+  })
+
+  test('a sapient Stage 2 lineage can live one life', async ({ page }) => {
+    await page.goto('/evolve')
+    await page.getByTestId('begin-planet').click()
+    await calm(page)
+    await page.evaluate(() => {
+      const s = (window as unknown as { __planet: { state: () => { unlocked: string[]; clade: number; species: { id: number; clade: number; t: Record<string, number> }[] } } }).__planet.state()
+      const me = s.species.find((x) => x.id === s.clade)!
+      Object.assign(me.t, { skeleton: 2, limbs: 3, realm: 2, eyes: 2, warm: 1, social: 2, brain: 6 })
+      s.unlocked.push('sapience')
+    })
+    await page.getByTestId('go-stage3').click()
+    await expect(page.getByTestId('life-game')).toBeVisible({ timeout: 10000 })
+    await calm(page)
+    await expect(page.getByTestId('life-age')).toContainText('Week 0')
+  })
+})

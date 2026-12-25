@@ -85,6 +85,39 @@ or started fresh from the intro with a simple ancestor. Time runs from 540 milli
 - **Endings:** if your lineage dies out, or the far future arrives, a personalised recap tells the
   planetary story; a sapient lineage writes a Stage 3 legacy into the save file.
 
+## Stage 3: one life
+
+Unlocked in Stage 2 when a species of your lineage becomes sapient (its name, traits and the stories
+of Stages 1 and 2 carry over), or started fresh from the intro as a human.
+
+- **Before birth:** conception (genes from two parents: eye colour, hair, height, a talent) and
+  pregnancy in ten 4-week steps with accurate developmental notes (heartbeat at week 4, hearing at
+  20, eyes open at 28…), a womb scene that sharpens as senses develop and, with sound on, a muffled
+  heartbeat from week 20. The parents' name suggestion can be changed before birth.
+- **Each year:** a few actions (2 for babies, 3 for children, 4 from 13) chosen from what fits the
+  age (cuddle, explore, play, read, see friends, practise a talent, study, go out, exercise, work,
+  family time, make something, rest, travel) or spent on one person; then *Age up*.
+- **Events and choices** (`game/stage3/events.ts`): a library of life events with conditions and
+  weights, from bullies, pets and exam cheating to the crossroads after school (university by field,
+  a trade, work, a gap year), job offers, promotions, starting a company, love, proposals,
+  break-ups, children, grandchildren, ageing parents, illness, habits, accidents, windfalls,
+  volunteering and old photographs. Choices are tagged so later consequences attach to them
+  ("you studied honestly" → "it helped you into university" → "it opened the door to work…").
+- **The person:** health, happiness, smarts, fitness, social life and stress; a five-dimension
+  personality shaped by genes and choices; emotions that react to events (shown on the face of the
+  pixel portrait); school, degree and career with levels and salary; money and a home; habits;
+  achievements; relationships that drift unless tended.
+- **Ageing and death:** health recovers toward a ceiling that falls with age, smoking, low fitness
+  and chronic stress; yearly mortality rises with age (roughly doubling every eight years) and
+  with poor health.
+- **The interface grows with the person:** a baby sees a blurred, nearly grey world, gets icon-only
+  actions and narration in babble; words arrive at 2, the journal at 6, the self panel at 12, money
+  at 16; in old age the view dims slightly.
+- **Rewind** to any earlier year (or before birth) and choose differently: a new life begins and the
+  old one is kept. **The recap** at death: portraits across the ages, the story, the decisions with
+  their chains of consequences, the people in it, the legacy, and, when the earlier stages exist,
+  the whole saga from a single cell to one person.
+
 ## Architecture (built for Stages 2 and 3)
 
 ```
@@ -102,9 +135,11 @@ src/game/stage1/   cells to creatures
   render.ts        world, fog of senses, minimap
   recap.ts         personalised recap and Legacy
 src/game/stage2/   a living planet: planet.ts, traits.ts, world.ts, text.ts, sprite.ts, render.ts, recap.ts
+src/game/stage3/   one life: world.ts, events.ts, text.ts, render.ts, recap.ts
 src/components/evolve/   portraits, panels, screens, transitions (planet/: Stage 2 parts)
 src/pages/Evolve.tsx     Stage 1 loop, input, camera, HUD; hosts Stage 2
 src/pages/EvolvePlanet.tsx  Stage 2 screen
+src/pages/EvolveLife.tsx    Stage 3 screen
 ```
 
 The whole Stage 1 state is plain JSON (random state included), so a snapshot is a string, a
@@ -115,6 +150,8 @@ spark of thought or ends), and reuses timelines, saves, narration, transitions a
 
 ## Tests
 
+`src/game/stage3/world.test.ts`: pregnancy steps, determinism, rewind, unlocks, babble, decisions
+linked to consequences, spending time, every life ends with a recap, saga carry-over, saves.
 `src/game/stage2/world.test.ts`: determinism, rewind, parallel-world divergence, glimpses leave the
 planet untouched, allowed adaptations only, tools, oxygen from land plants, legacy mapping,
 extinction recap, density encoding, Stage 2 saves.
@@ -123,4 +160,5 @@ extinction and recap, taking control, disaster resistance, speciation, unlocks, 
 evolution, prerequisites and trade-offs, timelines, save files, narration templates.
 `e2e/app.spec.ts` (Evolve game): playing and dividing, colour unlock, rewind into an alternate
 timeline, save download and load, extinction recap; Stage 2: adaptation choice, parallel worlds,
-save and load, moving on from Stage 1.
+save and load, moving on from Stage 1; Stage 3: womb to birth, growing up, an alternate life, moving
+on from a sapient Stage 2 lineage.

@@ -289,7 +289,7 @@ export function Recap2Screen({ r, tl, onRewind, onNew, onSave, onStage3 }: { r: 
         </div>
       </div>
       <div className="mt-8 flex flex-wrap gap-3">
-        {onStage3 && <button className="btn btn-solid" onClick={onStage3}>Download legacy for Stage 3</button>}
+        {onStage3 && <button className="btn btn-solid" onClick={onStage3}>Stage 3: live one life</button>}
         {onRewind && <button className="btn btn-solid" onClick={onRewind} data-testid="recap2-rewind">Rewind</button>}
         <button className="btn" onClick={onNew}>Back to the start</button>
         <button className="btn" onClick={onSave}>Download save file</button>

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { Legacy } from '../game/core/stage'
+import type { Chapter } from '../game/stage3/world'
 import { AdaptationChoice, ClimatePanel, GlimpseView, ParallelView, Recap2Screen, SpeciesPanel, TreeOfLife, myrShort } from '../components/evolve/planet/PlanetParts'
 import { Transition, type Cinematic } from '../components/evolve/Transition'
 import { Sound } from '../game/core/audio'
@@ -19,7 +21,7 @@ const head = (s: S2) => ({ tick: s.epoch, summary: `${myrShort(myr(s))} · ${min
 
 export interface PlanetStart { s: S2; tl?: Timelines; fresh: boolean }
 
-export default function PlanetGame({ start, reduceMotion, onExit }: { start: PlanetStart; reduceMotion: boolean; onExit: () => void }) {
+export default function PlanetGame({ start, reduceMotion, onExit, onStage3 }: { start: PlanetStart; reduceMotion: boolean; onExit: () => void; onStage3?: (legacy: Legacy, saga: Chapter[]) => void }) {
   const game = useRef<{ s: S2; tl: Timelines }>({ s: start.s, tl: start.tl ?? new Timelines() })
   const [, setV] = useState(0)
   const bump = useCallback(() => setV((v) => v + 1), [])
@@ -197,6 +199,15 @@ export default function PlanetGame({ start, reduceMotion, onExit }: { start: Pla
     bump()
   }
 
+  const goStage3 = () => {
+    const g0 = game.current
+    try { localStorage.setItem(AUTOSAVE_KEY, saveText(8)) } catch { /* best effort */ }
+    const saga: Chapter[] = []
+    if (g0.s.originStory?.length) saga.push({ title: 'Stage 1 · From a single cell', story: g0.s.originStory })
+    saga.push({ title: 'Stage 2 · A living planet', story: buildRecap2(g0.s).story })
+    onStage3?.(buildLegacy2(g0.s), saga)
+  }
+
   // ------------------------------------------------------------------ render
   const g = game.current
   if (recap) {
@@ -207,7 +218,7 @@ export default function PlanetGame({ start, reduceMotion, onExit }: { start: Pla
         {cine && <Transition c={cine} reduceMotion={reduceMotion} onDone={() => setCine(queue.current.shift() ?? null)} />}
         <Recap2Screen r={recap} tl={g.tl} onSave={download} onNew={onExit}
           onRewind={back.length || snaps.length > 1 ? () => rewind(g.tl.current, snaps.indexOf(back.length ? back[back.length - 1] : snaps[0])) : null}
-          onStage3={recap.sapient ? () => downloadText(`evolve-legacy-stage3-${g.s.seed}.json`, saveText()) : null} />
+          onStage3={recap.sapient && onStage3 ? goStage3 : null} />
       </>
     )
   }
@@ -297,6 +308,7 @@ export default function PlanetGame({ start, reduceMotion, onExit }: { start: Pla
         </aside>
       </div>
 
+      {s.unlocked.includes('sapience') && onStage3 && <div className="panel panel-sun mt-3 flex flex-wrap items-center justify-between gap-2 p-3" data-testid="to-stage3"><span className="text-[14px]">A species of your lineage thinks, plans and speaks. You can live one life among them.</span><button className="btn btn-solid" onClick={goStage3} data-testid="go-stage3">Stage 3: one life</button></div>}
       <div className="panel mt-3 p-3" data-testid="narrator2">
         <div className="label">{s.unlocked.includes('language') ? 'Narrator' : 'Observations'}</div>
         <p className="text-[14.5px]">{narr || s.log[s.log.length - 1]?.text}</p>

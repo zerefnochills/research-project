@@ -33,7 +33,7 @@ emb-sim bench --sizes 100 500 1000 5000
 - Phenotype → pixel sprite: `frontend/src/lib/pixelSprite.ts` (shared by all renderers)
 - Species census: `simulation/emb_sim/species.py` (a measurement; must stay RNG-free)
 - Life Story game: `frontend/src/story/` (scripted, client-only; keep it labelled and apart from research data)
-- Evolve game: `frontend/src/game/` (core, stage1, stage2; see GAME.md; deterministic JSON state, keep it apart from research data)
+- Evolve game: `frontend/src/game/` (core, stage1, stage2, stage3; see GAME.md; deterministic JSON state, keep it apart from research data)
 - API: `backend/emb_api/main.py` (public), `admin.py` (token), `participation.py` (trials)
 - Tests that guard integrity: `tests/simulation/test_world.py`, `test_experiment.py`, `tests/backend/test_api.py`
 
