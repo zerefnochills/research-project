@@ -81,23 +81,23 @@ function Hero({ world }: { world: WorldState | null }) {
           <WorldView universe={WORLD} ambient />
         </div>
       )}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_30%_55%,rgba(11,6,24,0.82)_0%,rgba(11,6,24,0.35)_60%,rgba(11,6,24,0.1)_100%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_30%_55%,rgba(243,236,221,0.88)_0%,rgba(243,236,221,0.45)_60%,rgba(243,236,221,0.1)_100%)]" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-bg" />
       <div className="relative z-10 flex h-full flex-col px-6 py-6 md:px-14 md:py-9">
         <header className="flex items-center justify-between gap-4">
           <Wordmark height={26} />
           <nav className="flex items-center gap-5" aria-label="Primary">
-            <Link to="/observatory" className="hidden text-[13.5px] text-[#E3D9F5] hover:text-ink sm:inline">Watch live</Link>
-            <Link to="/chamber" className="hidden text-[13.5px] text-[#E3D9F5] hover:text-ink sm:inline">Choose</Link>
-            <Link to="/archive" className="hidden text-[13.5px] text-[#E3D9F5] hover:text-ink md:inline">History</Link>
-            <Link to="/research" className="hidden text-[13.5px] text-[#E3D9F5] hover:text-ink md:inline">Research</Link>
+            <Link to="/observatory" className="hidden text-[13.5px] text-[#3D372E] hover:text-ink sm:inline">Watch live</Link>
+            <Link to="/chamber" className="hidden text-[13.5px] text-[#3D372E] hover:text-ink sm:inline">Choose</Link>
+            <Link to="/archive" className="hidden text-[13.5px] text-[#3D372E] hover:text-ink md:inline">History</Link>
+            <Link to="/research" className="hidden text-[13.5px] text-[#3D372E] hover:text-ink md:inline">Research</Link>
             <HelpButton />
           </nav>
         </header>
         <div className="mt-auto max-w-[44rem] pb-10 md:pb-16">
-          <p className="kicker mb-5">{brand.projectId}, a living experiment by {brand.organization}</p>
+          <p className="kicker mb-5">A living experiment by {brand.organization}</p>
           <h1 className="display text-[clamp(60px,10.5vw,156px)] text-ink">{brand.studyTitle}</h1>
-          <p className="mt-7 max-w-[34rem] text-[clamp(17px,1.6vw,21px)] leading-[1.5] text-[#FFF6E5]">
+          <p className="mt-7 max-w-[34rem] text-[clamp(17px,1.6vw,21px)] leading-[1.5] text-[#1E1B16]">
             A world of small simulated creatures that are born, eat, have offspring and die, entirely on their own. Watch them live, and help decide which ones thrive.
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-3">
@@ -106,8 +106,8 @@ function Hero({ world }: { world: WorldState | null }) {
             <button className="btn !px-6 !py-3 !text-[15px]" onClick={() => startTour('/')}>Take the tour</button>
           </div>
         </div>
-        <div className="flex flex-wrap items-end justify-between gap-4 border-t border-[rgba(241,240,235,.12)] pt-4">
-          <p className="text-[14px] text-[#E3D9F5]" aria-live="polite">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-t border-line pt-4">
+          <p className="text-[14px] text-[#3D372E]" aria-live="polite">
             {world ? <>
               <span className="mr-2 inline-block h-2 w-2 rounded-full bg-accent align-middle" aria-hidden />
               Right now <span className="mono text-ink">{fmt(world.population)}</span> creatures are alive
@@ -136,12 +136,12 @@ function Practice({ pool }: { pool: Living[] }) {
       <div className="grid grid-cols-2 gap-2.5">
         {four.map((o) => (
           <button key={o.id} onClick={() => setPicked(o.id)} aria-pressed={picked === o.id}
-            className={`relative aspect-square overflow-hidden rounded-2xl border bg-[#120A24] transition-[border-color,opacity] ${picked === o.id ? 'border-accent' : picked ? 'border-line opacity-40' : 'border-line hover:border-[#19E3FF]'}`}>
+            className={`relative aspect-square overflow-hidden rounded-2xl border bg-[#FFFAF0] transition-[border-color,opacity] ${picked === o.id ? 'border-accent' : picked ? 'border-line opacity-40' : 'border-line hover:border-[#138A83]'}`}>
             <SpecimenCanvas p={{ ...o.phenotype, id: o.id }} size={170} className="mx-auto !h-full !w-full" />
           </button>
         ))}
       </div>
-      <div className="mt-4 min-h-[88px] text-[14px] leading-relaxed text-[#E3D9F5]" aria-live="polite">
+      <div className="mt-4 min-h-[88px] text-[14px] leading-relaxed text-[#3D372E]" aria-live="polite">
         {picked ? <>
           <p>Good choice. In the real chamber, this creature would now receive a fixed gift of energy. That might help it live longer and have more offspring.</p>
           <div className="mt-3 flex gap-2"><Link to="/chamber" className="btn btn-solid">Start choosing for real</Link><button className="btn" onClick={shuffle}>Try four others</button></div>
@@ -183,8 +183,8 @@ function HowItWorks({ story }: { story: ReturnType<typeof useStory> }) {
     </Panel>,
     <Panel key="v2" caption={lifeOf ? `The real energy of creature #${lifeId} over its ${lifeOf.state.alive ? 'life so far' : 'whole life'}${lifeOf.state.cause ? `; it died of ${lifeOf.state.cause === 'starvation' ? 'running out of energy' : 'old age'}` : ''}` : ''}>
       {lifeOf && (
-        <div className="w-full rounded-2xl border hairline bg-[#120A24] p-4">
-          <LineChart height={220} series={[{ name: 'energy', color: '#FF2E88', points: lifeOf.state.energy_history.map(([t, e]) => [t, e]) }]} />
+        <div className="w-full rounded-2xl border hairline bg-[#FFFAF0] p-4">
+          <LineChart height={220} series={[{ name: 'energy', color: '#FF5A1F', points: lifeOf.state.energy_history.map(([t, e]) => [t, e]) }]} />
           <div className="mt-2 flex justify-between text-[12px] text-dim"><span>birth</span><span>time →</span><span>{lifeOf.state.alive ? 'now' : 'death'}</span></div>
         </div>
       )}
@@ -198,7 +198,7 @@ function HowItWorks({ story }: { story: ReturnType<typeof useStory> }) {
             <SpecimenCanvas p={{ ...hero.phenotype, id: heroId }} size={250} label="Child" className="!h-auto !w-[44%] !max-w-[250px]" />
           </div>
           <p className="mx-auto mt-4 max-w-sm text-[13px] font-medium">What changed</p>
-          <ul className="mx-auto mt-1 max-w-sm space-y-1 text-[14px] text-[#E3D9F5]">
+          <ul className="mx-auto mt-1 max-w-sm space-y-1 text-[14px] text-[#3D372E]">
             {muts === null ? <li className="text-dim">Still being recorded; reload in a moment.</li>
               : muts.length ? muts.slice(0, 5).map((m) => <li key={m.gene}>{describeMutation(m)}</li>) : <li>No changes at all: an exact copy.</li>}
             {muts && muts.length > 5 && <li className="text-dim">and {muts.length - 5} more small changes</li>}
@@ -232,7 +232,7 @@ function HowItWorks({ story }: { story: ReturnType<typeof useStory> }) {
       <div className="max-w-[40rem]">
         <p className="kicker">How it works</p>
         <h2 className="display mt-3 text-[clamp(44px,6vw,84px)]">Five steps, real creatures</h2>
-        <p className="mt-4 text-[17px] leading-relaxed text-[#E3D9F5]">Scroll on. Everything below comes from the live world, fetched as the page loaded.</p>
+        <p className="mt-4 text-[17px] leading-relaxed text-[#3D372E]">Scroll on. Everything below comes from the live world, fetched as the page loaded.</p>
       </div>
       <div className="mt-10 grid gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] md:gap-16">
         <div>
@@ -243,7 +243,7 @@ function HowItWorks({ story }: { story: ReturnType<typeof useStory> }) {
                   <span className="display text-[44px] text-accent" aria-hidden>{i + 1}</span>
                   <h3 className="text-[clamp(24px,2.6vw,32px)] font-medium leading-tight">{s.title}</h3>
                 </div>
-                <p className="mt-4 max-w-[32rem] text-[17px] leading-[1.65] text-[#E3D9F5]">{s.body}</p>
+                <p className="mt-4 max-w-[32rem] text-[17px] leading-[1.65] text-[#3D372E]">{s.body}</p>
               </div>
               <div className="mt-8 md:hidden">{visuals[i]}</div>
             </div>
@@ -286,7 +286,7 @@ function Experiment() {
       <div className="max-w-[42rem]">
         <p className="kicker">The experiment</p>
         <h2 className="display mt-3 text-[clamp(44px,6vw,84px)]">Same start, different rules</h2>
-        <p className="mt-4 text-[17px] leading-relaxed text-[#E3D9F5]">
+        <p className="mt-4 text-[17px] leading-relaxed text-[#3D372E]">
           Several <Term k="universe">worlds</Term> begin from exactly the same creatures. Only one thing differs: who, if anyone, hands out extra energy. If the “people choose” world drifts towards looks people like, and the <Term k="control">random-luck world</Term> does not, human taste made the difference.
         </p>
       </div>
@@ -297,7 +297,7 @@ function Experiment() {
               {(arms[a.key] ?? []).map((o) => <SpecimenCanvas key={o.id} p={{ ...o.phenotype, id: o.id }} size={88} animate={false} className="!h-auto !w-1/3 !max-w-[88px]" />)}
             </div>
             <h3 className="mt-4 text-[20px] font-medium">{a.name}</h3>
-            <p className="mt-1.5 text-[15px] leading-relaxed text-[#E3D9F5]">{a.body}</p>
+            <p className="mt-1.5 text-[15px] leading-relaxed text-[#3D372E]">{a.body}</p>
             <p className="label mt-3">Creatures living in this world right now</p>
           </div>
         ))}
@@ -348,7 +348,7 @@ export function Landing() {
             <li key={d.to} className="border-b hairline">
               <Link to={d.to} className="group grid items-baseline gap-2 py-7 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_auto] md:gap-10">
                 <span className="display text-[clamp(40px,5vw,68px)] transition-colors group-hover:text-accent">{d.title}</span>
-                <span className="text-[16px] leading-relaxed text-[#E3D9F5]">{d.body}</span>
+                <span className="text-[16px] leading-relaxed text-[#3D372E]">{d.body}</span>
                 <span className="text-[14px] text-dim transition-colors group-hover:text-accent">Open</span>
               </Link>
             </li>
@@ -367,7 +367,7 @@ export function Landing() {
               <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-[17px] font-medium [&::-webkit-details-marker]:hidden">
                 {q}<span className="text-[22px] font-light text-dim transition-transform group-open:rotate-45" aria-hidden>+</span>
               </summary>
-              <p className="max-w-[40rem] pb-6 text-[15px] leading-relaxed text-[#E3D9F5]">{a}</p>
+              <p className="max-w-[40rem] pb-6 text-[15px] leading-relaxed text-[#3D372E]">{a}</p>
             </details>
           ))}
         </div>
@@ -376,7 +376,7 @@ export function Landing() {
       <footer className="border-t hairline">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-4 px-6 py-8 md:px-10">
           <div className="flex items-center gap-4"><Wordmark height={20} /><span className="label">{brand.contactNote}</span></div>
-          <span className="label">{brand.projectId}, {brand.studyTitle}</span>
+          <span className="label">{brand.studyTitle}</span>
         </div>
       </footer>
     </main>

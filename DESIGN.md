@@ -2,37 +2,42 @@
 
 ## Identity
 
-EMBER's work should read as a scientific instrument and a living comic book at once: a pixel-art
-world printed in loud inks. The look borrows the *language* of comic print (halftone dots,
-slightly misregistered colour plates, hard offset shadows, thick ink outlines), as popularised by
-recent multiverse comic films, without copying any characters, logos or artwork.
+EMBER's work should read as a scientific instrument and a well-made pixel-art book at once:
+warm paper, dark ink, square pixels, and one bright EMBER orange. Calm surfaces, so the colourful
+creatures and worlds carry the colour.
 
 | token | value | use |
 |---|---|---|
-| bg | `#0B0618` | night ink: page, world background |
-| surface | `#170C2E` | panels, inputs |
-| ink | `#FFF6E5` | paper: primary text, panel outlines |
-| soft | `#E3D9F5` | body copy on dark |
-| dim | `#A99BC9` | secondary text, labels |
-| line | `#3A2A5E` | rules, tracks |
-| accent | `#FF2E88` | hot pink: primary actions, live state, selection |
-| cyan | `#19E3FF` | hover, links, second ink of the misregistered display type |
-| yellow | `#FFE14D` | kickers, stickers, selection brackets |
-| violet | `#8B5CFF` | default panel and button shadow |
-| lime | `#A6FF3A` | food, energy bars, births |
-| orange | `#FF5A1F` | EMBER orange, kept for fire and warm details |
+| bg | `#F3ECDD` | paper: page background |
+| surface | `#FFFAF0` | panels, inputs |
+| ink | `#1E1B16` | text, outlines, pixel drop shadows |
+| soft | `#3D372E` | body copy |
+| dim | `#756B5E` | secondary text, labels |
+| line | `#D6CAB3` | rules, tracks |
+| accent | `#FF5A1F` | EMBER orange: primary actions, live state, selection |
+| accent-deep | `#B83C10` | orange text on paper (kickers), pressed states |
+| teal | `#138A83` | links, hover, focus rings |
+| sun | `#F2B705` | stickers and highlights (fills only, never text on paper) |
+| leaf | `#4C9A2A` | food, energy bars, births |
+| indigo | `#4B5BD6` | secondary series, movement |
+| water | `#E2EEE9` | world views (observatory, snapshots) |
 
 Typography: **Pixelify Sans** (OFL) for display and body; **VT323** (OFL) for numbers. Both
 bundled via Fontsource, no external font requests. Ligatures are off (Pixelify's “fi” ligature
-reads as “A”). Display headings carry the misregistration: cyan and pink copies offset 3 px.
+reads as “A”). No text effects on headings.
 
-Pixel rules: no rounded corners anywhere (enforced globally), 2 px borders, canvases and images
-use `image-rendering: pixelated`, SVG uses crisp edges, buttons drop a hard 4 px offset shadow and
-press into it. Panels (`.panel`) are outlined in ink with a 6 px offset shadow in a second ink
-(violet by default, `.panel-pink`, `.panel-cyan`, `.panel-yellow`). The page background is a faint
-two-colour halftone over an 8 px lattice. `.sticker` is a tilted yellow label for loud notices.
+Pixel rules: no rounded corners anywhere (enforced globally), 2 px ink borders, canvases and
+images use `image-rendering: pixelated`, SVG uses crisp edges. Buttons drop a hard 3 px ink shadow
+and press into it; `.btn-solid` is orange, `.btn-accent` marks an active toggle. Panels (`.panel`)
+are pixel windows: ink outline and a 4 px ink drop shadow (`.panel-accent`, `.panel-teal`,
+`.panel-sun` colour the shadow). Plain paper background: no patterns, gradients or glow.
+`.sticker` is a sun-yellow label for loud notices (used for “STORY MODE · A GAME”).
 
 Logo: the official EMBER mark, supplied by EMBER (`brand/ember-logo-source.png`, unmodified).
+On the light theme the site uses `ember-mark-ink.png`: the same cropped artwork with its colour
+set to ink (#1E1B16), shape untouched. The project code is not shown on the site
+(`config/brand.json → projectId: null`); the site is identified by the EMBER mark and the study
+title.
 `frontend/public/brand/ember-mark.png` is the same artwork cropped and converted to off-white
 (#F1F0EB) on transparent — alpha taken from the source luminance, shape untouched — so it sits on
 the dark surfaces; `favicon.png`/`apple-touch-icon.png` place it on a #090909 tile. Configured in
@@ -41,8 +46,8 @@ Never redraw, recolour with the accent, or animate the mark. A vector (SVG) mast
 would be preferable to the raster source.
 
 Rules: the simulation stays the hero; panels float over it. Labels are sentence case, never
-tracked-out capitals (stickers excepted). Chart series use the inks: A dim, B pink, C cyan, D
-yellow, E lime; withdrawal forks use pale tints of their parent's ink.
+tracked-out capitals (stickers excepted). Chart series: A dim, B orange, C teal, D gold, E leaf;
+withdrawal forks use pale tints of their parent's colour.
 
 ## Writing for everyone
 
@@ -106,7 +111,7 @@ Principles:
 
 `/story` is a **separate, clearly labelled game** (`src/story/`), not part of the experiment. It
 draws a large side-on world: stepped sky with a day-night cycle, sun, moon, stars, clouds,
-halftone mountains, a sea at each end with waves and a seabed, land of beach, grass, forest and
+distant mountains, a sea at each end with waves and a seabed, land of beach, grass, forest and
 hills, then soil, stone (with ore glints and the odd fossil) and bedrock. Life advances through a
 scripted sequence of eras (cells → animals → tribes → nomads → villages); individuals are named,
 pair up, have children, take jobs and die, all by seeded rules so a seed replays the same story.

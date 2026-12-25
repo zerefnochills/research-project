@@ -28,10 +28,10 @@ export function Term({ k, children }: { k: string; children?: ReactNode }) {
         {children ?? entry.term}
       </button>
       {open && pos && createPortal(
-        <div id={id} role="tooltip" className="pointer-events-none fixed z-[100] w-[min(300px,calc(100vw-24px))] rounded-lg border hairline bg-surface p-3.5 text-left shadow-[0_12px_40px_rgba(0,0,0,.6)]"
+        <div id={id} role="tooltip" className="pointer-events-none fixed z-[100] w-[min(300px,calc(100vw-24px))] border-2 border-ink bg-surface p-3.5 text-left shadow-[3px_3px_0_#1E1B16]"
           style={{ left: pos.left, top: pos.top, transform: pos.above ? 'translateY(-100%)' : undefined }}>
           <div className="text-[13px] font-medium text-ink">{entry.term}</div>
-          <p className="mt-1 text-[13px] leading-relaxed text-[#E3D9F5]">{entry.short}</p>
+          <p className="mt-1 text-[13px] leading-relaxed text-[#3D372E]">{entry.short}</p>
           {entry.more && <p className="mt-1.5 text-[12px] leading-relaxed text-dim">{entry.more}</p>}
         </div>,
         document.body,

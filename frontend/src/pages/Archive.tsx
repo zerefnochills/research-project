@@ -37,7 +37,7 @@ function HistoricFrame({ snap }: { snap: HistoryPop }) {
     c.width = W * dpr; c.height = H * dpr; c.style.height = `${H}px`
     const ctx = c.getContext('2d')!
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    ctx.fillStyle = '#0B0618'
+    ctx.fillStyle = '#E2EEE9'
     ctx.fillRect(0, 0, W, H)
     const k = W / snap.width
     for (const o of snap.organisms) {
@@ -110,7 +110,7 @@ export default function Archive() {
           <div>
             <p className="kicker">History</p>
             <h1 className="display mt-2 text-5xl md:text-7xl">Go back in time</h1>
-            <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-[#E3D9F5]">Every moment of each world is recorded. Scrub the timeline, look at the whole world as it was, replay it, and follow families across generations. Milestones are triggered by measured numbers, never written by hand.</p>
+            <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-[#3D372E]">Every moment of each world is recorded. Scrub the timeline, look at the whole world as it was, replay it, and follow families across generations. Milestones are triggered by measured numbers, never written by hand.</p>
           </div>
           <label><span className="text-[13px] font-medium">Which world</span><br />
             <select value={key} onChange={(e) => setKey(e.target.value)} className="mt-1.5 rounded-lg">
@@ -127,14 +127,14 @@ export default function Archive() {
               <select className="rounded-lg" value={metric} onChange={(e) => setMetric(e.target.value)}>{METRICS.map((m) => <option key={m} value={m}>{mlabel(m)}</option>)}</select>
               <span className="label">Orange lines are milestones. Click the chart to jump to the nearest <Term k="checkpoint">save point</Term>.</span>
             </div>
-            <LineChart height={200} series={[{ name: metric, color: '#FFF6E5', points: rows.map((r) => [r.tick, Number(r[metric])]) }]} markers={markers}
+            <LineChart height={200} series={[{ name: metric, color: '#1E1B16', points: rows.map((r) => [r.tick, Number(r[metric])]) }]} markers={markers}
               cursor={checkpoints[cpIndex] ?? null}
               onScrub={(x) => { if (checkpoints.length) setCpIndex(checkpoints.reduce((b, t, i) => (Math.abs(t - x) < Math.abs(checkpoints[b] - x) ? i : b), 0)) }} />
             </div>
             <div data-tour="snapshot">
               <div className="flex flex-wrap items-center gap-4">
                 <span className="text-[13px] font-medium">The world at</span>
-                <input type="range" min={0} max={Math.max(0, checkpoints.length - 1)} value={cpIndex} onChange={(e) => setCpIndex(Number(e.target.value))} className="min-w-40 flex-1 accent-[#FF2E88]" aria-label="Checkpoint" />
+                <input type="range" min={0} max={Math.max(0, checkpoints.length - 1)} value={cpIndex} onChange={(e) => setCpIndex(Number(e.target.value))} className="min-w-40 flex-1 accent-[#FF5A1F]" aria-label="Checkpoint" />
                 <span className="text-[13px]">tick <span className="mono">{fmt(checkpoints[cpIndex])}</span>{snap ? `, ${snap.population} creatures` : ''}</span>
                 <button className="btn btn-accent" disabled={!snap} onClick={() => setReplayAt(replayAt === null ? checkpoints[cpIndex] : null)}>
                   {replayAt === null ? 'Replay from here' : 'Back to snapshot'}
@@ -158,7 +158,7 @@ export default function Archive() {
                     <span className="absolute -left-[3px] top-4 h-[5px] w-[5px] rounded-full bg-accent" />
                     <div className="label">tick <span className="mono">{fmt(e.tick)}</span></div>
                     <div className="text-[14px]">{pe.title}</div>
-                    <div className="text-[13px] leading-snug text-[#E3D9F5]">{pe.detail}</div>
+                    <div className="text-[13px] leading-snug text-[#3D372E]">{pe.detail}</div>
                     {pe.technical !== pe.detail && <div className="mt-0.5 text-[11.5px] text-dim">Measured: {pe.technical}</div>}
                   </li>
                 )

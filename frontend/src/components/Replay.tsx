@@ -43,7 +43,7 @@ export function ReplayPanel({ universe, tick, width, height, onClose }: { univer
             {SPEEDS.map((v) => <option key={v} value={v}>{v}</option>)}
           </select>
         </label>
-        <input type="range" className="min-w-40 flex-1 accent-[#FF2E88]" aria-label="Replay position (tick)"
+        <input type="range" className="min-w-40 flex-1 accent-[#FF5A1F]" aria-label="Replay position (tick)"
           min={hello?.start ?? tick} max={hello?.end ?? tick} value={shown} disabled={!hello}
           onChange={(e) => { const v = Number(e.target.value); setDrag(v); send({ cmd: 'seek', tick: v }) }}
           onPointerUp={() => setDrag(null)} onKeyUp={() => setDrag(null)} onBlur={() => setDrag(null)} />

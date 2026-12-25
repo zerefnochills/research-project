@@ -22,9 +22,11 @@ randomness, so trajectories match 0.3.0 for the same seed.
 - Glossary: species, life stage. Tours: Life Story, species step in Watch live.
 
 ### Changed
-- Whole site restyled as a comic-print pixel theme: Pixelify Sans and VT323, square corners,
-  halftone background, misregistered display type, offset-shadow panels and buttons, a wider ink
-  palette (pink, cyan, yellow, violet, lime, EMBER orange). See DESIGN.md.
+- Whole site restyled as a light “paper and ink” pixel theme: Pixelify Sans and VT323, square
+  corners, 2 px ink outlines with hard drop shadows, EMBER orange as the single strong accent,
+  earthy supporting colours (teal, sun, leaf), light sea-glass world views. See DESIGN.md.
+- The project code (EMB–001) is no longer shown on the site; `brand.json → projectId` is `null`.
+  The navigation uses an ink-coloured copy of the official mark.
 - `lib/canvasDraw.ts` removed (replaced by pixel sprites); `lib/specimen.ts` is kept for its
   tests and pulse timing.
 

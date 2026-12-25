@@ -77,16 +77,16 @@ function TourOverlay({ tourKey }: { tourKey: string }) {
     <div className="fixed inset-0 z-[90]" role="dialog" aria-modal="true" aria-label={`Tour: ${step.title}`}>
       {rect ? (
         <div className="pointer-events-none absolute rounded-xl ring-2 ring-accent transition-all duration-300"
-          style={{ left: rect.x - PAD, top: rect.y - PAD, width: rect.w + PAD * 2, height: rect.h + PAD * 2, boxShadow: '0 0 0 200vmax rgba(11,6,24,0.74)' }} />
-      ) : <div className="absolute inset-0 bg-[rgba(11,6,24,0.74)]" />}
+          style={{ left: rect.x - PAD, top: rect.y - PAD, width: rect.w + PAD * 2, height: rect.h + PAD * 2, boxShadow: '0 0 0 200vmax rgba(30,27,22,0.45)' }} />
+      ) : <div className="absolute inset-0 bg-[rgba(30,27,22,0.45)]" />}
       <div className="absolute inset-0" onClick={close} />
-      <div className="absolute rounded-xl border hairline bg-surface p-5 shadow-[0_20px_60px_rgba(0,0,0,.7)]" style={{ ...style, width: cw }}>
+      <div className="absolute panel p-5" style={{ ...style, width: cw }}>
         <div className="flex items-center justify-between">
           <span className="kicker">Step {i + 1} of {steps.length}</span>
           <button className="label hover:text-ink" onClick={close}>Skip tour</button>
         </div>
         <h2 className="mt-2 text-[19px] font-medium leading-snug">{step.title}</h2>
-        <p className="mt-2 text-[14px] leading-relaxed text-[#E3D9F5]">{step.body}</p>
+        <p className="mt-2 text-[14px] leading-relaxed text-[#3D372E]">{step.body}</p>
         <div className="mt-5 flex items-center gap-2">
           <div className="mr-auto flex gap-1.5" aria-hidden>
             {steps.map((_, k) => <span key={k} className={`h-1.5 rounded-full transition-all ${k === i ? 'w-5 bg-accent' : 'w-1.5 bg-line'}`} />)}
@@ -121,9 +121,9 @@ export function TourHost() {
   if (!offer || offer !== key) return null
   const first = TOURS[offer][0]
   return (
-    <div className="fixed bottom-5 left-1/2 z-[80] w-[min(420px,calc(100vw-24px))] -translate-x-1/2 rounded-xl border hairline bg-surface p-4 shadow-[0_20px_60px_rgba(0,0,0,.7)]" role="status">
+    <div className="fixed bottom-5 left-1/2 z-[80] w-[min(420px,calc(100vw-24px))] -translate-x-1/2 panel panel-accent p-4" role="status">
       <div className="text-[15px] font-medium">{offer === '/' ? 'New here?' : `New to ${first.title.toLowerCase()}?`}</div>
-      <p className="mt-1 text-[13px] text-[#E3D9F5]">A short tour shows you what you are looking at. It takes under a minute.</p>
+      <p className="mt-1 text-[13px] text-[#3D372E]">A short tour shows you what you are looking at. It takes under a minute.</p>
       <div className="mt-3 flex gap-2">
         <button className="btn btn-solid" onClick={() => { setOffer(null); startTour(offer) }}>Show me around</button>
         <button className="btn" onClick={() => { markSeen(offer); setOffer(null) }}>Not now</button>

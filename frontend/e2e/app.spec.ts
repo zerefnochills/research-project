@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 test('landing shows identity and live ecosystem', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByText('EMB–001').first()).toBeVisible()
+  await expect(page.getByText('A living experiment by EMBER')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'The Evolution of Beauty' })).toBeVisible()
   await expect(page.locator('[data-testid=world-view] canvas')).toBeVisible()
 })

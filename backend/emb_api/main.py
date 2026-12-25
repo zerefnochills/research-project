@@ -92,7 +92,7 @@ def create_app(s: Settings | None = None, start_hosts: bool = True) -> FastAPI:
         ctx.manager.shutdown()
         ctx.store.close()
 
-    app = FastAPI(title="EMB–001 API", version=SOFTWARE_VERSION, default_response_class=CleanJSON, lifespan=lifespan)
+    app = FastAPI(title="EMBER · The Evolution of Beauty API", version=SOFTWARE_VERSION, default_response_class=CleanJSON, lifespan=lifespan)
     app.add_middleware(CORSMiddleware, allow_origins=s.cors_origins, allow_methods=["*"], allow_headers=["*"])
 
     def ctx(request: Request) -> Ctx:

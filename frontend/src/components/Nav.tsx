@@ -49,13 +49,13 @@ export function MotionToggle() {
 
 export function Nav({ transparent = false }: { transparent?: boolean }) {
   const [open, setOpen] = useState(false)
-  const link = ({ isActive }: { isActive: boolean }) => `text-[13.5px] transition-colors hover:text-ink ${isActive ? 'text-accent' : 'text-[#E3D9F5]'}`
+  const link = ({ isActive }: { isActive: boolean }) => `text-[13.5px] transition-colors hover:text-ink ${isActive ? 'text-accent' : 'text-[#3D372E]'}`
   return (
     <header className={`relative z-20 border-b ${transparent ? 'border-transparent' : 'hairline bg-bg'}`}>
       <div className="flex h-12 items-center justify-between px-5">
         <NavLink to="/" className="flex items-center gap-4" aria-label="Home">
           <Wordmark />
-          <span className="label">{projectLabel}</span>
+          {projectLabel && <span className="label">{projectLabel}</span>}
         </NavLink>
         <nav className="hidden items-center gap-7 md:flex" aria-label="Primary">
           {LINKS.map(([to, label, hint]) => <NavLink key={to} to={to} className={link} title={hint}>{label}</NavLink>)}

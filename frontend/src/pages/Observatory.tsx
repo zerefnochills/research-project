@@ -163,10 +163,10 @@ export default function Observatory() {
         </div>
         <details className="group">
           <summary className="cursor-pointer list-none text-[13px] font-medium [&::-webkit-details-marker]:hidden">What am I looking at? <span className="text-dim group-open:hidden">Show</span></summary>
-          <ul className="mt-2 space-y-1.5 text-[12.5px] leading-snug text-[#E3D9F5]">
+          <ul className="mt-2 space-y-1.5 text-[12.5px] leading-snug text-[#3D372E]">
             <li><span className="mr-1.5 inline-block h-2 w-2 bg-accent align-middle" />Coloured pixels are creatures. Zoom in to see their body: drifters, crawlers, gliders, walkers, stars and bells.</li>
             <li>Small ones are babies (too young to have offspring); faded ones are elders near the end of their lifespan.</li>
-            <li><span className="mr-1.5 inline-block h-1.5 w-1.5 bg-lime align-middle" />Green specks are food. It regrows in rich patches.</li>
+            <li><span className="mr-1.5 inline-block h-1.5 w-1.5 bg-leaf align-middle" />Green specks are food. It regrows in rich patches.</li>
             <li>A glow means the creature carries luminous <Term k="ornament">ornaments</Term>.</li>
             <li>“Families” colours creatures by the founder they descend from.</li>
           </ul>
@@ -184,7 +184,7 @@ export default function Observatory() {
           <span className={`label ${ui.status === 'open' ? '!text-accent' : ''}`}>{ui.status === 'open' ? '● live' : ui.status}</span>
         </div>
         <Stat k="Creatures alive" v={last?.population} term="organism" />
-        <Sparkline values={series('population')} width={252} color="#FF2E88" />
+        <Sparkline values={series('population')} width={252} color="#FF5A1F" />
         <Stat k="Born / died just now" v={last ? `${last.births} / ${last.deaths}` : null} term="reproduction" />
         <Stat k="Food on the map" v={last?.food_count} term="food" />
         <Stat k="Longest family line" v={last?.max_generation !== undefined ? `${last.max_generation} generations` : null} term="generation" />
@@ -207,12 +207,12 @@ export default function Observatory() {
 
       {/* selected organism */}
       {ui.selected !== null && (
-        <aside className="absolute inset-x-3 bottom-16 z-10 max-h-[70%] overflow-auto panel panel-pink bg-bg/95 p-5 md:inset-x-auto md:bottom-5 md:right-5 md:max-h-none md:w-80" data-testid="selected-panel">
+        <aside className="absolute inset-x-3 bottom-16 z-10 max-h-[70%] overflow-auto panel panel-accent bg-bg/95 p-5 md:inset-x-auto md:bottom-5 md:right-5 md:max-h-none md:w-80" data-testid="selected-panel">
           <div className="flex items-start justify-between">
             <div>
               <div className="label">You are watching</div>
               <div className="text-[20px] font-medium">Creature <span className="mono">#{ui.selected}</span></div>
-              {live?.species !== undefined && <div className="text-[13px] text-cyan">{speciesName(live.species)} <span className="text-dim">(species #{live.species})</span>{stage ? ` · ${STAGE_WORD[stage]}` : ''}</div>}
+              {live?.species !== undefined && <div className="text-[13px] text-teal">{speciesName(live.species)} <span className="text-dim">(species #{live.species})</span>{stage ? ` · ${STAGE_WORD[stage]}` : ''}</div>}
             </div>
             <button className="btn !px-3 !py-1" onClick={() => ui.setSelected(null)} aria-label="Stop watching this creature">Close</button>
           </div>
@@ -222,7 +222,7 @@ export default function Observatory() {
               {detail.state.alive ? (
                 <div className="mb-3">
                   <div className="flex justify-between text-[12.5px]"><Term k="energy">Energy</Term><span className="mono">{Math.round(energyFrac * 100)}%</span></div>
-                  <div className="mt-1 h-2.5 overflow-hidden border-2 border-ink bg-line"><div className="h-full bg-lime transition-[width] duration-700" style={{ width: `${Math.max(2, energyFrac * 100)}%` }} /></div>
+                  <div className="mt-1 h-2.5 overflow-hidden border-2 border-ink bg-line"><div className="h-full bg-leaf transition-[width] duration-700" style={{ width: `${Math.max(2, energyFrac * 100)}%` }} /></div>
                   <div className="label mt-1">{energyFrac < 0.2 ? 'Running low: it needs to find food soon.' : energyFrac > 0.75 ? 'Well fed.' : 'Doing fine.'}</div>
                 </div>
               ) : <p className="mb-3 text-[13px] text-accent">This creature has died.</p>}

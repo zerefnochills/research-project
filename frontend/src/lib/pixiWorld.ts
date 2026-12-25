@@ -101,7 +101,7 @@ export class WorldRenderer {
   }
 
   async init(): Promise<void> {
-    await this.app.init({ resizeTo: this.el, background: '#0B0618', antialias: false, roundPixels: true, resolution: Math.min(window.devicePixelRatio, 2), autoDensity: true, preference: 'webgl' })
+    await this.app.init({ resizeTo: this.el, background: '#E2EEE9', antialias: false, roundPixels: true, resolution: Math.min(window.devicePixelRatio, 2), autoDensity: true, preference: 'webgl' })
     if (this.destroyed) {
       this.app.destroy(true)
       return
@@ -110,7 +110,6 @@ export class WorldRenderer {
     this.app.canvas.style.display = 'block'
     this.glowTex = pixelRadial(16, 3)
     this.dotTex = pixelRadial(4, 1)
-    this.glowLayer.blendMode = 'add'
     this.world.addChild(this.foodLayer, this.glowLayer, this.orgLayer, this.overlay)
     this.app.stage.addChild(this.world)
     this.app.ticker.add(() => this.frame())
@@ -285,7 +284,7 @@ export class WorldRenderer {
     while (this.foodSprites.length < nf) {
       const s = new Sprite(this.dotTex)
       s.anchor.set(0.5)
-      s.tint = 0xa6ff3a
+      s.tint = 0x4c9a2a
       s.alpha = 0.7
       this.foodLayer.addChild(s)
       this.foodSprites.push(s)
@@ -338,7 +337,7 @@ export class WorldRenderer {
         e.glow.position.set(px, py)
         const r = (1.5 + 1.3 * p.glow_intensity) * p.size * pulse
         e.glow.scale.set((r * 2) / 16)
-        e.glow.alpha = (0.4 * p.glow_intensity + 0.12 * p.bioluminescence) * (0.85 + 0.15 * Math.sin(t * pulseOmega(p) + e.phase))
+        e.glow.alpha = 0.55 * (0.4 * p.glow_intensity + 0.12 * p.bioluminescence) * (0.85 + 0.15 * Math.sin(t * pulseOmega(p) + e.phase))
       }
     }
     for (const [id, e] of this.entries) if (!seen.has(id)) this.remove(id, e)
@@ -363,14 +362,14 @@ export class WorldRenderer {
             if (Math.abs(tx - lx) > W / 2) o.moveTo(tx, ty)
             else o.lineTo(tx, ty)
           }
-          o.stroke({ width: 2 / zoom, color: 0x19e3ff, alpha: 0.6 })
+          o.stroke({ width: 2 / zoom, color: 0x138a83, alpha: 0.6 })
         }
-        if (this.overlays.vision && p.vision) o.circle(px, py, p.vision).stroke({ width: 1 / zoom, color: 0xfff6e5, alpha: 0.18 })
+        if (this.overlays.vision && p.vision) o.circle(px, py, p.vision).stroke({ width: 1 / zoom, color: 0x1e1b16, alpha: 0.18 })
         // pixel selection brackets
         const rr = p.size * 2 + 6 / zoom, c = Math.max(3 / zoom, rr * 0.35), wdt = 2 / zoom
         for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-          o.rect(px + sx * rr - (sx > 0 ? wdt : 0), py + sy * rr - (sy > 0 ? wdt : 0), -sx * c, wdt).fill({ color: 0xffe14d })
-          o.rect(px + sx * rr - (sx > 0 ? wdt : 0), py + sy * rr - (sy > 0 ? wdt : 0), wdt, -sy * c).fill({ color: 0xffe14d })
+          o.rect(px + sx * rr - (sx > 0 ? wdt : 0), py + sy * rr - (sy > 0 ? wdt : 0), -sx * c, wdt).fill({ color: 0xff5a1f })
+          o.rect(px + sx * rr - (sx > 0 ? wdt : 0), py + sy * rr - (sy > 0 ? wdt : 0), wdt, -sy * c).fill({ color: 0xff5a1f })
         }
       } else if (!sp) {
         this.selected = null

@@ -27,7 +27,7 @@ def test_health_and_universes(client):
     hosts = {h["name"]: h for h in client.get("/api/universes").json()["hosts"]}
     assert set(hosts) == {"sandbox", "research"}
     assert [u["name"] for u in hosts["research"]["universes"]] == list("ABCDE")
-    assert client.get("/api/brand").json()["projectId"] == "EMB–001"
+    assert client.get("/api/brand").json()["organization"] == "EMBER"
 
 
 def test_websocket_stream(client):

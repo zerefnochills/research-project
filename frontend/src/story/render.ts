@@ -15,7 +15,7 @@ export const WORLD_PX_H = ROWS * TILE
 export function groundOffset(w: World, VH: number, cam: number, span: number): number {
   let sum = 0, n = 0
   for (let x = Math.max(0, Math.floor(cam)); x < Math.min(w.W, cam + span); x++) { sum += Math.min(w.surface[x], SEA_LEVEL + 6); n++ }
-  const target = VH * 0.6 - (n ? sum / n : SEA_LEVEL) * TILE
+  const target = VH * 0.58 - (n ? sum / n : SEA_LEVEL) * TILE
   return Math.round(Math.max(VH - WORLD_PX_H, Math.min(target, VH * 0.75 - SEA_LEVEL * TILE)))
 }
 
@@ -27,7 +27,7 @@ const GLYPHS: Record<string, string> = {
   S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010', W: '101101111111101', X: '101101010101101',
   Y: '101101010010010', Z: '111001010100111', ' ': '000000000000000', "'": '010010000000000', '-': '000000111000000',
 }
-export function pixelText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, col: string, shadow = '#0B0618') {
+export function pixelText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, col: string, shadow = '#1E1B16') {
   const t = text.toUpperCase()
   const w = t.length * 4 - 1
   let cx = Math.round(x - w / 2)
@@ -54,16 +54,16 @@ const hsl = (h: number, s: number, l: number): RGB => {
 }
 
 const C = {
-  dayTop: hex('#2E8BFF'), dayLow: hex('#9FE8FF'), duskTop: hex('#5B2A9E'), duskLow: hex('#FF7A59'), nightTop: hex('#0B0618'), nightLow: hex('#2A1B5E'),
-  far: hex('#8B5CFF'), near: hex('#4B2A8F'), grass: hex('#3FCB5E'), grassTop: hex('#A6FF3A'), forest: hex('#1F9E5A'), beach: hex('#FFD98A'),
-  rock: hex('#9A8BC9'), soil: hex('#8A4B2D'), soil2: hex('#6E3A22'), stone: hex('#4A3F6B'), stone2: hex('#3A3157'), bedrock: hex('#1C1433'),
-  waterTop: hex('#19E3FF'), water: hex('#1A8FE0'), deep: hex('#1B3E9E'), abyss: hex('#121A55'), seabed: hex('#D9B26A'),
-  trunk: hex('#7A4A2A'), leaf: hex('#2FBF5B'), leafDark: hex('#178A45'), fire: hex('#FF5A1F'), fire2: hex('#FFE14D'), ink: hex('#0B0618'),
+  dayTop: hex('#5AA6E6'), dayLow: hex('#CFEAF2'), duskTop: hex('#6A5B8E'), duskLow: hex('#FFB38A'), nightTop: hex('#141B2E'), nightLow: hex('#2E3A5A'),
+  far: hex('#9DB4CF'), near: hex('#6F927C'), grass: hex('#6DBE5A'), grassTop: hex('#B5E06A'), forest: hex('#3E8E4E'), beach: hex('#F2D492'),
+  rock: hex('#A39684'), soil: hex('#8A4B2D'), soil2: hex('#6E3A22'), stone: hex('#7A7065'), stone2: hex('#6A6157'), bedrock: hex('#3A332C'),
+  waterTop: hex('#9FE0E6'), water: hex('#4C9BD6'), deep: hex('#2D5F9E'), abyss: hex('#1F3A66'), seabed: hex('#D9B26A'),
+  trunk: hex('#7A4A2A'), leaf: hex('#4DAE5B'), leafDark: hex('#2F7A43'), fire: hex('#FF5A1F'), fire2: hex('#F2B705'), ink: hex('#1E1B16'),
 }
 const SKIN = ['#F5D0B0', '#E0AC7E', '#C68642', '#8D5524', '#5C3A21'].map(hex)
 const HAIR = ['#1B1B1B', '#4A2C17', '#8B5A2B', '#D9A441', '#B33A1F'].map(hex)
-const HERD = [hex('#FFB347'), hex('#E9E3D5'), hex('#B07CFF'), hex('#7FD1FF')]
-const CELL = [hex('#FF2E88'), hex('#A6FF3A'), hex('#FFE14D'), hex('#19E3FF')]
+const HERD = [hex('#D98E3F'), hex('#EDE6D6'), hex('#8A6A4F'), hex('#9AB0C0')]
+const CELL = [hex('#E0607E'), hex('#8DC63F'), hex('#F2B705'), hex('#3FB6C4')]
 
 export interface View { cam: number; oy: number; zoom: number; selected: number | null; dayPhase: number; reduceMotion: boolean; time: number }
 
@@ -87,7 +87,7 @@ export function bakeGround(w: World): HTMLCanvasElement {
       else if (py > WORLD_PX_H - 14) col = d < 0.3 ? C.ink : C.bedrock
       else {
         col = (px >> 1) % 2 === (py >> 1) % 2 && d < 0.5 ? C.stone2 : C.stone
-        if (d > 0.996) col = [hex('#19E3FF'), hex('#FF2E88'), hex('#FFE14D')][Math.floor(hash(py, px) * 3)] // ore glints
+        if (d > 0.996) col = [hex('#E8C25A'), hex('#B8D8D0'), hex('#C98A5A')][Math.floor(hash(py, px) * 3)] // ore glints: gold, quartz, copper
       }
       put(px, py, col)
     }
@@ -154,7 +154,7 @@ export function draw(ctx: CanvasRenderingContext2D, w: World, ground: HTMLCanvas
   }
 
   // ---- parallax mountains (far, halftone) and hills
-  ridge(ctx, VW, camPx * 0.3, horizon, 46, 0.006, mix(C.far, top, 0.35 + 0.3 * night), 17, true)
+  ridge(ctx, VW, camPx * 0.3, horizon, 46, 0.006, mix(C.far, top, 0.3 + 0.3 * night), 17, true)
   ridge(ctx, VW, camPx * 0.55, horizon, 26, 0.013, mix(C.near, top, 0.2 + 0.3 * night), 31, false)
 
   // ---- sea water
@@ -190,7 +190,7 @@ export function draw(ctx: CanvasRenderingContext2D, w: World, ground: HTMLCanvas
     if (low > s + 1) { ctx.fillStyle = css(mix(base, C.soil, 0.6)); ctx.fillRect(X, Y + TILE, TILE, (Math.min(low, s + 3) - s - 1) * TILE) }
     // berries and plants when food is plentiful
     if (f > 0.65 && (t === T.FOREST || t === T.GRASS) && hash(cx, 8) > 0.55) {
-      ctx.fillStyle = css(hash(cx, 9) > 0.5 ? hex('#FF2E88') : hex('#FFE14D'))
+      ctx.fillStyle = css(hash(cx, 9) > 0.5 ? hex('#D6336C') : hex('#F2B705'))
       ctx.fillRect(X + 1, Y - 2, 1, 1)
       ctx.fillStyle = css(C.leafDark)
       ctx.fillRect(X, Y - 1, 3, 1)
@@ -260,7 +260,7 @@ export function draw(ctx: CanvasRenderingContext2D, w: World, ground: HTMLCanvas
         ctx.fillStyle = css(C.fire); ctx.fillRect(X - 1, Y - 3 - fl, 3, 2 + fl)
         ctx.fillStyle = css(C.fire2); ctx.fillRect(X, Y - 3 - fl, 1, 2)
         if (night > 0.1) { ctx.fillStyle = css(C.fire, 0.18 * night); ctx.fillRect(X - 10, Y - 10, 21, 11); ctx.fillStyle = css(C.fire2, 0.12 * night); ctx.fillRect(X - 5, Y - 6, 11, 6) }
-        pixelText(ctx, band.name, X, Y - 24, band.settled ? '#FFE14D' : '#FFF6E5')
+        pixelText(ctx, band.name, X, Y - 24 - (band.id % 2) * 8, band.settled ? '#F2B705' : '#FFFAF0', '#1E1B16')
       }
     }
   }
@@ -294,15 +294,15 @@ export function draw(ctx: CanvasRenderingContext2D, w: World, ground: HTMLCanvas
   }
 
   // ---- night tint over the land
-  if (night > 0.02) { ctx.fillStyle = css(hex('#1A0F40'), 0.42 * night); ctx.fillRect(0, horizon - 60, VW, VH) }
+  if (night > 0.02) { ctx.fillStyle = css(hex('#141B2E'), 0.42 * night); ctx.fillRect(0, horizon - 60, VW, VH) }
 
   // ---- selection marker and name
   if (sel) {
     const bob = v.reduceMotion ? 0 : Math.floor(v.time * 3) % 2
-    ctx.fillStyle = '#FFE14D'
+    ctx.fillStyle = '#FF5A1F'
     ctx.fillRect(sel.x - 2, sel.y - 5 - bob, 5, 1); ctx.fillRect(sel.x - 1, sel.y - 4 - bob, 3, 1); ctx.fillRect(sel.x, sel.y - 3 - bob, 1, 1)
     if (sel.b.kind === 'human') {
-      pixelText(ctx, sel.b.name, sel.x, sel.y - 12 - bob, '#FFF6E5')
+      pixelText(ctx, sel.b.name, sel.x, sel.y - 12 - bob, '#FFFAF0', '#1E1B16')
     }
   }
   return { oy }
@@ -334,8 +334,6 @@ function ridge(ctx: CanvasRenderingContext2D, VW: number, off: number, base: num
     ctx.fillStyle = css(c)
     ctx.fillRect(x, base - h, 1, h)
     if (halftone) {
-      ctx.fillStyle = css(mix(c, [255, 255, 255], 0.25))
-      for (let y = base - h + 2; y < base; y += 3) if ((x + Math.floor(off) + y) % 3 === 0) ctx.fillRect(x, y, 1, 1)
       if (h > amp * 0.85) { ctx.fillStyle = 'rgb(255,246,229)'; ctx.fillRect(x, base - h, 1, 2) } // snowy peaks
     }
   }
@@ -349,7 +347,7 @@ function hut(ctx: CanvasRenderingContext2D, X: number, Y: number, c: RGB) {
   ctx.fillStyle = css(hex('#D9B26A')); ctx.fillRect(X - 4, Y - 6, 9, 6)
   ctx.fillStyle = css(hex('#A9813F')); ctx.fillRect(X - 4, Y - 1, 9, 1)
   ctx.fillStyle = css(C.ink); ctx.fillRect(X, Y - 4, 2, 4)
-  ctx.fillStyle = css(hex('#FFE14D'), 0.9); ctx.fillRect(X - 3, Y - 5, 2, 2)
+  ctx.fillStyle = css(hex('#F2B705'), 0.9); ctx.fillRect(X - 3, Y - 5, 2, 2)
   for (let k = 0; k < 5; k++) { ctx.fillStyle = css(k === 4 ? mix(c, C.ink, 0.35) : c); ctx.fillRect(X - 1 - k, Y - 11 + k, 3 + 2 * k, 1) }
   ctx.fillStyle = css(c); ctx.fillRect(X - 6, Y - 7, 13, 1)
 }

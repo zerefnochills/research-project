@@ -23,12 +23,12 @@ export function SpeciesPanel({ universe, limit = 5, onPick }: { universe: string
     <div data-testid="species-panel">
       <div className="flex items-baseline justify-between">
         <span className="text-[13px] font-medium"><Term k="species">Species</Term> alive</span>
-        <span className="mono text-yellow">{d.living_species}</span>
+        <span className="mono text-accent-deep">{d.living_species}</span>
       </div>
       <ul className="mt-2 space-y-1.5">
         {d.species.map((s) => (
           <li key={s.id}>
-            <button className="flex w-full items-center gap-2 text-left hover:text-cyan" onClick={() => onPick?.(s.representative)} title={`Show a typical ${speciesName(s.id)}`}>
+            <button className="flex w-full items-center gap-2 text-left hover:text-teal" onClick={() => onPick?.(s.representative)} title={`Show a typical ${speciesName(s.id)}`}>
               <SpecimenCanvas p={{ ...s.phenotype, id: s.representative }} size={34} animate={false} className="shrink-0 bg-bg" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px]">{speciesName(s.id)} <span className="text-dim">#{s.id}</span></span>
@@ -36,7 +36,7 @@ export function SpeciesPanel({ universe, limit = 5, onPick }: { universe: string
               </span>
               <span className="mono text-[13px]">{s.size}</span>
             </button>
-            <div className="mt-0.5 h-1 bg-line"><div className="h-full bg-cyan" style={{ width: `${Math.max(2, s.share * 100)}%` }} /></div>
+            <div className="mt-0.5 h-1 bg-line"><div className="h-full bg-teal" style={{ width: `${Math.max(2, s.share * 100)}%` }} /></div>
           </li>
         ))}
       </ul>

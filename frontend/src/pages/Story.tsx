@@ -11,7 +11,7 @@ const TICKS_PER_SEC = 12 // at 1x: half a year per second
 const DAY_SECONDS = 50 // one day-and-night cycle, in real seconds (cosmetic)
 const STAGE: Record<string, string> = { baby: 'Baby', child: 'Child', adult: 'Adult', elder: 'Elder' }
 const KIND_ICON: Record<LogEntry['kind'], string> = { birth: '+', death: '†', couple: '♥', era: '★', band: '⌂', move: '→' }
-const KIND_COL: Record<LogEntry['kind'], string> = { birth: 'text-lime', death: 'text-dim', couple: 'text-accent', era: 'text-yellow', band: 'text-cyan', move: 'text-violet' }
+const KIND_COL: Record<LogEntry['kind'], string> = { birth: 'text-leaf', death: 'text-dim', couple: 'text-accent', era: 'text-accent-deep', band: 'text-teal', move: 'text-indigo' }
 
 const newSeed = () => Math.floor(Math.random() * 1e9)
 
@@ -160,7 +160,7 @@ export default function Story() {
         <div className="mb-4 flex flex-wrap items-center gap-3" data-tour="story-label">
           <span className="sticker">STORY MODE · A GAME</span>
           <p className="text-[13.5px] text-soft">
-            Scripted eras and invented people, for fun. <strong className="text-ink">Nothing here is research data</strong>, and it never touches the experiment. The real, unscripted evolution lives in <Link to="/observatory" className="text-cyan underline">Watch live</Link>.
+            Scripted eras and invented people, for fun. <strong className="text-ink">Nothing here is research data</strong>, and it never touches the experiment. The real, unscripted evolution lives in <Link to="/observatory" className="text-teal underline">Watch live</Link>.
           </p>
         </div>
 
@@ -173,7 +173,7 @@ export default function Story() {
           {/* era timeline */}
           <ol className="flex flex-wrap gap-1.5" aria-label="Eras" data-tour="story-eras">
             {ERAS.map((e, i) => (
-              <li key={e.key} className={`border-2 px-2.5 py-1.5 text-[12.5px] ${i === w.era ? 'border-ink bg-accent text-ink shadow-[3px_3px_0_#19E3FF]' : i < w.era ? 'border-line bg-surface text-soft' : 'border-line text-dim'}`}>
+              <li key={e.key} className={`border-2 px-2.5 py-1.5 text-[12.5px] ${i === w.era ? 'border-ink bg-accent text-ink shadow-[3px_3px_0_#138A83]' : i < w.era ? 'border-line bg-surface text-soft' : 'border-line text-dim'}`}>
                 <span className="mono mr-1 text-[15px]">{i + 1}</span>{e.name}
               </li>
             ))}
@@ -182,10 +182,10 @@ export default function Story() {
 
         <div className="mt-4 grid gap-5 lg:grid-cols-[1fr_340px]">
           <section>
-            <div className="panel panel-cyan relative overflow-hidden p-0" data-tour="story-world">
+            <div className="panel panel-teal relative overflow-hidden p-0" data-tour="story-world">
               <canvas ref={canvas} className="block h-[min(62vh,620px)] w-full cursor-grab touch-none active:cursor-grabbing" role="img" aria-label="The Life Story world, seen from the side: sky, land, sea and underground" />
               <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-1.5 text-[12.5px]">
-                {[['People', cs.human, 'text-yellow'], ['Animals', cs.animal, 'text-[#FFB347]'], ['Sea life', cs.cell, 'text-accent'], ['Couples', cs.households, 'text-lime'], ['Villages', cs.villages, 'text-cyan']].map(([k, n, c]) => (
+                {[['People', cs.human, 'text-accent-deep'], ['Animals', cs.animal, 'text-[#C76B00]'], ['Sea life', cs.cell, 'text-accent'], ['Couples', cs.households, 'text-leaf'], ['Villages', cs.villages, 'text-teal']].map(([k, n, c]) => (
                   <span key={k as string} className="border-2 border-ink bg-bg/80 px-2 py-0.5"><span className="text-soft">{k}</span> <span className={`mono ${c}`}>{n}</span></span>
                 ))}
               </div>
@@ -206,10 +206,10 @@ export default function Story() {
             <p className="label mt-2">Drag or scroll to look around. Click any person, animal or cell to follow their life.</p>
           </section>
 
-          <aside className="panel panel-yellow flex max-h-[min(78vh,760px)] flex-col p-0">
+          <aside className="panel panel-sun flex max-h-[min(78vh,760px)] flex-col p-0">
             <div className="flex border-b-2 border-line" role="tablist">
               {(['chronicle', 'person'] as const).map((t) => (
-                <button key={t} role="tab" aria-selected={tab === t} className={`flex-1 px-3 py-2.5 text-[14px] ${tab === t ? 'bg-accent text-ink' : 'text-soft hover:text-cyan'}`} onClick={() => setTab(t)}>
+                <button key={t} role="tab" aria-selected={tab === t} className={`flex-1 px-3 py-2.5 text-[14px] ${tab === t ? 'bg-accent text-ink' : 'text-soft hover:text-teal'}`} onClick={() => setTab(t)}>
                   {t === 'chronicle' ? 'Chronicle' : sel ? (sel.kind === 'human' ? sel.name : sel.kind === 'animal' ? 'Animal' : 'Cell') : 'Person'}
                 </button>
               ))}
@@ -233,7 +233,7 @@ function Chronicle({ w, onPick }: { w: World; onPick: (id?: number) => void }) {
           <span className={`mono w-4 shrink-0 text-center text-[16px] ${KIND_COL[l.kind]}`}>{KIND_ICON[l.kind]}</span>
           <span className="min-w-0">
             <span className="mono mr-1.5 text-[14px] text-dim">Y{Math.floor(l.tick / YEAR)}</span>
-            {l.who !== undefined ? <button className={`text-left hover:text-cyan ${l.kind === 'era' ? 'text-yellow' : 'text-soft'}`} onClick={() => onPick(l.who)}>{l.text}</button> : <span className={l.kind === 'era' ? 'text-yellow' : 'text-soft'}>{l.text}</span>}
+            {l.who !== undefined ? <button className={`text-left hover:text-teal ${l.kind === 'era' ? 'text-accent-deep' : 'text-soft'}`} onClick={() => onPick(l.who)}>{l.text}</button> : <span className={l.kind === 'era' ? 'text-accent-deep' : 'text-soft'}>{l.text}</span>}
           </span>
         </li>
       ))}
@@ -256,7 +256,7 @@ function PersonCard({ w, b, onPick }: { w: World; b: Being; onPick: (id?: number
   const f = familyOf(w, b)
   const band = b.band !== null ? w.bands[b.band - 1] : null
   const Person = ({ p }: { p: Being }) => (
-    <button className={`mr-1.5 mt-1 inline-block border-2 px-1.5 py-0.5 text-[12.5px] ${p.alive ? 'border-line text-ink hover:border-cyan' : 'border-line/60 text-dim line-through decoration-1 hover:border-dim'}`} onClick={() => onPick(p.id)}>
+    <button className={`mr-1.5 mt-1 inline-block border-2 px-1.5 py-0.5 text-[12.5px] ${p.alive ? 'border-line text-ink hover:border-teal' : 'border-line/60 text-dim line-through decoration-1 hover:border-dim'}`} onClick={() => onPick(p.id)}>
       {p.name}
     </button>
   )
@@ -274,7 +274,7 @@ function PersonCard({ w, b, onPick }: { w: World; b: Being; onPick: (id?: number
         {f.siblings.length > 0 && <div><dt className="label">Brothers and sisters</dt><dd>{f.siblings.slice(0, 12).map((p) => <Person key={p.id} p={p} />)}</dd></div>}
         {f.children.length > 0 && <div><dt className="label">Children{f.grandchildren ? ` (and ${f.grandchildren} grandchildren)` : ''}</dt><dd>{f.children.map((p) => <Person key={p.id} p={p} />)}</dd></div>}
       </dl>
-      <h3 className="mt-4 text-[15px] text-yellow">Life story</h3>
+      <h3 className="mt-4 text-[15px] text-accent-deep">Life story</h3>
       <ol className="mt-1.5 space-y-1 border-l-2 border-line pl-3 text-[13px] text-soft">
         {b.life.slice(-30).map((l, i) => <li key={i}>{l}</li>)}
       </ol>
@@ -286,7 +286,7 @@ function Bar({ label, v }: { label: string; v: number }) {
   return (
     <div className="mt-3">
       <div className="flex justify-between text-[12.5px]"><span className="text-soft">{label}</span><span className="mono">{Math.round(v * 100)}%</span></div>
-      <div className="mt-1 h-2.5 border-2 border-ink bg-line"><div className="h-full bg-lime" style={{ width: `${Math.max(2, Math.min(100, v * 100))}%` }} /></div>
+      <div className="mt-1 h-2.5 border-2 border-ink bg-line"><div className="h-full bg-leaf" style={{ width: `${Math.max(2, Math.min(100, v * 100))}%` }} /></div>
     </div>
   )
 }
@@ -297,16 +297,16 @@ function drawMini(c: HTMLCanvasElement | null, w: World, cam: number, span: numb
   if (!W) return
   if (c.width !== W || c.height !== H) { c.width = W; c.height = H }
   const ctx = c.getContext('2d')!
-  const cols = ['#1A8FE0', '#FFD98A', '#3FCB5E', '#1F9E5A', '#9A8BC9']
+  const cols = ['#4C9BD6', '#F2D492', '#6DBE5A', '#3E8E4E', '#A39684']
   for (let x = 0; x < W; x++) {
     const i = Math.floor((x / W) * w.W)
     ctx.fillStyle = cols[w.terrain[i]]
     ctx.fillRect(x, 0, 1, H)
   }
-  ctx.fillStyle = '#FFE14D'
+  ctx.fillStyle = '#F2B705'
   for (const b of w.beings) if (b.alive && b.kind === 'human') ctx.fillRect(Math.floor((b.x / w.W) * W), H / 2 - 1, 1, 3)
-  for (const band of w.bands) if (band.alive && band.settled) { ctx.fillStyle = '#FF2E88'; ctx.fillRect(Math.floor((band.cx / w.W) * W) - 1, 2, 3, 3) }
-  ctx.strokeStyle = '#FFF6E5'
+  for (const band of w.bands) if (band.alive && band.settled) { ctx.fillStyle = '#FF5A1F'; ctx.fillRect(Math.floor((band.cx / w.W) * W) - 1, 2, 3, 3) }
+  ctx.strokeStyle = '#1E1B16'
   ctx.lineWidth = 2
   ctx.strokeRect(Math.floor((cam / w.W) * W) + 1, 1, Math.max(4, Math.floor((span / w.W) * W)) - 2, H - 2)
 }
